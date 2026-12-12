@@ -33,7 +33,7 @@ class EpgChannelMatcherTest {
     fun normalizedDisplayNameMatchesWhenTvgIdIsMissing() {
         val now = 1_800_000_000_000L
         val channel = ChannelEntity(url = "https://stream.test/a.m3u8", name = "Somoy TV HD")
-        val guide = listOf(EpgChannelEntity("somoy.news", "Somoy Television"))
+        val guide = listOf(EpgChannelEntity("somoy.news", "Somoy TV"))
         val programmes = listOf(
             EpgProgramEntity(channelId = "somoy.news", title = "Headlines", startMillis = now - 60_000, endMillis = now + 60_000)
         )
