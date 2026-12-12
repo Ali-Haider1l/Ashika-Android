@@ -10,7 +10,7 @@ android {
 
   defaultConfig {
     applicationId = "com.ashika.tv.android"
-    minSdk = 23
+    minSdk = 24
     targetSdk = 36
     versionCode = 30
     versionName = "3.0.0"
