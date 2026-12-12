@@ -1,6 +1,6 @@
 # Ashika TV — Android TV + LG webOS
 
-**Android app version: 3.1.0**
+**Android app version: 3.2.0**
 
 The native Android app and LG webOS app are maintained together but built separately: Android APKs do not run on LG webOS.
 
