@@ -16,7 +16,8 @@ The webos folder contains the LG webOS app. It includes live channel browsing, p
 
 ## Builds and downloads
 
-- Android debug APK: GitHub Actions builds the APK and publishes a versioned sideload release. It is debug-key signed and is **not** a Google Play upload bundle.
+- Android debug APK: GitHub Actions builds the APK for sideload testing. It is debug-key signed and is **not** a Google Play upload bundle.
+- Android release AAB: CI builds an unsigned App Bundle to validate Play packaging. It becomes upload-ready only after configuring the owner's private Play upload key through protected GitHub Actions secrets; never commit signing keys.
 - LG webOS IPK: GitHub Actions packages the IPK and publishes the versioned webOS release. Install through LG Developer Mode for testing.
 - Releases: https://github.com/Ali-Haider1l/Ashika-Android/releases
 - Workflows: https://github.com/Ali-Haider1l/Ashika-Android/actions
