@@ -348,6 +348,7 @@ fun MoreMenuScreen(
                 item {
                     MenuGroupHeader(ToffeeStrings.menuSystemSection(lang))
                 }
+                item { AppUpdateCard(isBangla = isBn) }
                 item {
                     MenuItemRow(
                         icon = Icons.Rounded.AdminPanelSettings,
