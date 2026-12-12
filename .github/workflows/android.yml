@@ -3,6 +3,7 @@ name: Build Ashika TV Android
 on:
   push:
     branches: [ "main" ]
+    tags: [ "android-v*" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -18,22 +19,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Download source archive
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          curl --fail --location --silent --show-error \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_REF_NAME}" \
-            -o "$RUNNER_TEMP/ashika-source.tar.gz"
-          tar -xzf "$RUNNER_TEMP/ashika-source.tar.gz" \
-            --strip-components=1 -C "$GITHUB_WORKSPACE"
+      - name: Check out source
+        uses: actions/checkout@v4
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+
       - name: Install Android SDK platform 36
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
@@ -43,33 +37,49 @@ jobs:
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+
       - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.3.1"
+
+      - name: Run Android unit tests
+        run: gradle --no-daemon testDebugUnitTest
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
-      - name: Stage versioned APK
+
+      - name: Determine artifact version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/android-v* ]]; then
+            APP_VERSION="${GITHUB_REF_NAME#android-v}"
+          else
+            APP_VERSION="dev-${GITHUB_SHA::7}"
+          fi
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+
+      - name: Stage APK and checksum
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/Ashika-TV-Android-3.0.0-debug.apk"
-          sha256sum dist/*.apk | tee dist/SHA256SUMS.txt
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/Ashika-TV-Android-$APP_VERSION-debug.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ashika-tv-android-debug
+          name: ashika-tv-android-${{ github.ref_name }}
           path: dist/*
           if-no-files-found: error
-      - name: Publish sideload APK GitHub release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+      - name: Publish tagged sideload release
+        if: startsWith(github.ref, 'refs/tags/android-v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v3.0.0
-          target_commitish: ${{ github.sha }}
-          name: Ashika TV Android v3.0.0 (sideload)
+          name: Ashika TV Android v${{ github.ref_name }}
           body: |
             Android debug APK for sideload testing. This is not the signed Android App Bundle required for Google Play publication.
             Verify the SHA-256 checksum before installation. Test on real Android TV and phone hardware before production use.
           files: |
-            dist/Ashika-TV-Android-3.0.0-debug.apk
+            dist/Ashika-TV-Android-*-debug.apk
             dist/SHA256SUMS.txt
