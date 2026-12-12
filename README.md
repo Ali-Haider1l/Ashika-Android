@@ -1,12 +1,12 @@
 # Ashika TV — Android TV + LG webOS
 
-**Android app version: 3.2.0**
+**Android app version: 3.3.0**
 
 The native Android app and LG webOS app are maintained together but built separately: Android APKs do not run on LG webOS.
 
 ## Android TV edition
 
-The native Jetpack Compose app includes channel browsing, M3U/M3U8 playlist import, search/categories/favourites/recent channels, XMLTV EPG, Media3 playback with a foreground MediaSessionService, fullscreen, track selection, picture-in-picture, profiles, admin tools, QR/LAN utilities, diagnostics and TV/D-pad presentation.
+The native Jetpack Compose app includes channel browsing, user-supplied M3U/M3U8 playlist import, Sports Hub, search/categories/favourites/recent channels, XMLTV EPG, Media3 playback with a foreground MediaSessionService, fullscreen, track selection, picture-in-picture, profiles, admin tools, QR/LAN utilities, diagnostics and TV/D-pad presentation. Ashika does not bundle third-party channel feeds or scrape provider pages for stream URLs.
 
 The app opens directly in local Guest mode. Firebase sign-in and Google sign-in screens are not part of the active startup experience. Legacy cloud-sync source remains in the repository and must not be represented as an enabled end-user account feature.
 

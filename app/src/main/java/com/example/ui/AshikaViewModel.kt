@@ -760,19 +760,6 @@ class AshikaViewModel(
         }
     }
 
-    fun syncToffeeAndAllChannels() {
-        viewModelScope.launch {
-            controls.update { it.copy(isBusy = true) }
-            repository.syncToffeeAndAllChannels()
-                .onSuccess { count ->
-                    syncPlaylistsSnapshotToCloud()
-                    emitMessage("Synced $count Toffee & Bangladesh TV channels")
-                }
-                .onFailure { err -> emitMessage("Sync failed: ${err.message}") }
-            controls.update { it.copy(isBusy = false) }
-        }
-    }
-
     fun loadPlaylistUrl(url: String) {
         viewModelScope.launch {
             controls.update { it.copy(isBusy = true) }

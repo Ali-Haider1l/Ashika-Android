@@ -62,71 +62,10 @@ class AshikaRepository(
     }
 
     suspend fun ensureInitialized(): Result<Int>? {
+        // Start with a clean local Guest library. Users explicitly add sources
+        // they own or are authorized to access; no third-party streams are seeded.
         dao.insertProfile(FamilyProfileEntity(PreferencesManager.DEFAULT_PROFILE))
-
-        // Seed built-in Indian channels without overwriting existing user channels.
-        val builtInIndianChannels = listOf(
-            Triple("Kolkata TV", "India News", "https://d35j504z0x2vu2.cloudfront.net/v1/master/0bc8e8376bd8417a1b6761138aa41c26c7309312/kolkata-tv/index.m3u8"),
-            Triple("Zee Bangla HD", "India Entertainment", "https://d1rc86nwwc9fag.cloudfront.net/260723/smil:zeebangla.smil/chunklist_b2628000.m3u8"),
-            Triple("Zee Bangla HD (IPTV)", "India Entertainment", "http://103.161.153.165:8000/play/zeebnhd/index.m3u8"),
-            Triple("Zee Bangla (Playyono)", "India Entertainment", "https://playyonogames.in/z5/stream.m3u8?id=0-9-zeebangla")
-        )
-        val existingChannelUrls = dao.getChannelsSnapshot().map { it.url.lowercase() }.toSet()
-        builtInIndianChannels.filterNot { it.third.lowercase() in existingChannelUrls }.forEach { (name, group, url) ->
-            dao.upsertChannel(
-                ChannelEntity(
-                    url = url,
-                    name = name,
-                    groupTitle = group,
-                    source = "built-in"
-                )
-            )
-        }
-
-        if (!prefs.hasSeededDefaultPlaylist()) {
-            prefs.markDefaultPlaylistSeeded()
-            return syncToffeeAndAllChannels()
-        }
-        val existingPlaylists = dao.getPlaylistsSnapshot()
-        if (existingPlaylists.none { it.url.equals(FREEHUNTER_HDTV_URL, ignoreCase = true) }) {
-            return loadPlaylistFromUrl(FREEHUNTER_HDTV_URL)
-        }
         return null
-    }
-
-    suspend fun syncToffeeAndAllChannels(): Result<Int> {
-        val result = fetcher.fetchToffeeAndBdBundle(BD_AND_TOFFEE_FEEDS)
-        return result.map { bundle ->
-            dao.upsertChannels(bundle.channels)
-            dao.syncChannelFavoriteFlagsForProfile(prefs.activeProfileFlow.first())
-
-            val now = System.currentTimeMillis()
-            if (bundle.toffeeExtractedCount > 0) {
-                dao.upsertPlaylist(
-                    PlaylistEntity(
-                        url = TOFFEE_SITE_URL,
-                        title = "Toffee Live (toffeelive.com)",
-                        channelCount = bundle.toffeeExtractedCount,
-                        lastRefreshedAt = now
-                    )
-                )
-            }
-            bundle.sourceCounts.forEach { (feedUrl, count) ->
-                val title = friendlyPlaylistTitle(feedUrl)
-                dao.upsertPlaylist(
-                    PlaylistEntity(
-                        url = feedUrl,
-                        title = title,
-                        channelCount = count,
-                        lastRefreshedAt = now
-                    )
-                )
-            }
-            if (bundle.epgUrls.isNotEmpty() && prefs.epgUrlFlow.first().isBlank()) {
-                loadEpgFromUrl(bundle.epgUrls.first())
-            }
-            bundle.channels.size
-        }
     }
 
     suspend fun loadPlaylistFromUrl(url: String): Result<Int> {
@@ -414,17 +353,5 @@ class AshikaRepository(
         }
     }
 
-    companion object {
-        const val TOFFEE_SITE_URL = "https://toffeelive.com/bn/live-tv"
-        const val FREEHUNTER_HDTV_URL =
-            "https://raw.githubusercontent.com/ahan443/FreeHunter/refs/heads/main/HDTV.m3u"
-        const val DEFAULT_PLAYLIST_URL =
-            "https://github.com/abusaeeidx/Mrgify-BDIX-IPTV/raw/main/playlist.m3u"
-        val BD_AND_TOFFEE_FEEDS = listOf(
-            FREEHUNTER_HDTV_URL,
-            DEFAULT_PLAYLIST_URL,
-            "https://iptv-org.github.io/iptv/countries/bd.m3u",
-            "https://iptv-org.github.io/iptv/languages/ben.m3u"
-        )
-    }
+
 }

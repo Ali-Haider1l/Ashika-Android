@@ -794,7 +794,6 @@ private fun AshikaNavHost(
         composable(ROUTE_PLAYLISTS) {
             PlaylistsScreen(
                 uiState = uiState,
-                onSyncToffeeAndBd = viewModel::syncToffeeAndAllChannels,
                 onLoadPlaylistUrl = viewModel::loadPlaylistUrl,
                 onImportLocalFile = onImportLocalM3u,
                 onLoadEpgUrl = viewModel::loadEpgUrl,
