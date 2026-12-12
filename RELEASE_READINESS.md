@@ -106,3 +106,7 @@ Official references:
 ## Product truth
 
 No player can guarantee a stream is online, legal, compatible or high quality. Those properties depend on the broadcaster, source authorization, network, codecs, DRM and device. Ashika should compete through excellent playback, navigation, privacy, EPG and reliability—not through bundled unauthorized channels or claims that cannot be verified.
+
+## CI failure diagnosis and correction
+
+The Android 3.2.0 quality workflow initially failed at `lintDebug`, not at Kotlin compilation or unit tests. The job log identified Picture-in-Picture platform APIs in `PipHelper.kt` being called while the app supports minSdk 24; the relevant Activity/PiP parameter APIs require Android 8.0 (API 26). The helper now explicitly checks API 26 before entering API-specific methods annotated with `@RequiresApi(26)`. Android 7.0/7.1 devices retain ordinary fullscreen playback instead of invoking unsupported PiP APIs. The same change set removes two Kotlin compiler warnings (RTL auto-mirrored playlist icon and redundant non-null assertion). CI must re-run against the latest PR head before this correction is considered verified.
