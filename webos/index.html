@@ -1616,6 +1616,7 @@ window.addEventListener("error", event => {
 });
 window.addEventListener("load", () => { setAppLanguage(ashikaLanguage); setTimeout(dismissSplash, 500); setTimeout(async () => { await ashikaRestoreInternalChannels(); const startupUrls = [...new Set([DEFAULT_PLAYLIST, ...savedPlaylists])]; for (const playlistUrl of startupUrls) { await loadPlaylist(playlistUrl); } }, 300); });
 window.addEventListener("beforeunload", () => { commitWatchTime(); persistProfiles(); });
+window.addEventListener("load", function(){ setTimeout(function(){ ashikaCheckUpdate(false); }, 1500); });
 </script>
 </body>
 </html>
