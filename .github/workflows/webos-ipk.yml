@@ -158,7 +158,9 @@ jobs:
           ]
           for fn in webos_parity_functions:
               assert re.search(r"function\s+" + re.escape(fn) + r"\s*\(", webos), f"Android parity behavior missing in webOS: {fn}"
-          print("Android Compose screen contract and webOS parity controls validated")
+          for remote_marker in ['403:"Red"', '404:"Green"', '405:"Yellow"', '406:"Blue"', '461:"Back"', '415:"Play"', '413:"Stop"', 'window.ashikaRemoteDigits', 'min-height:54px']:
+              assert remote_marker in webos, f"Universal remote support missing: {remote_marker}"
+          print("Android Compose screen contract, webOS parity and LG remote-control mappings validated")
 
           import subprocess
           subprocess.run(["node", "--check", "relay/api/relay.js"], check=True)
@@ -190,7 +192,7 @@ jobs:
           const vm = require('vm');
           const html = fs.readFileSync('webos-build/index.html', 'utf8');
           const info = JSON.parse(fs.readFileSync('webos-build/appinfo.json', 'utf8'));
-          if (info.version !== '9.5.3') throw new Error('App metadata version mismatch');
+          if (info.version !== '9.5.4') throw new Error('App metadata version mismatch');
           if (html.includes('.matchAll(')) throw new Error('Unsupported String.matchAll remains in webOS bundle');
           for (const api of ['.append(', '.padStart(', 'Object.entries(']) {
             if (html.includes(api)) throw new Error('Post-Chromium 53 API remains in webOS bundle: ' + api);
@@ -218,14 +220,14 @@ jobs:
           mkdir -p dist
           ares-config --profile tv
           ares-package --no-minify --outdir dist webos-build
-          test -s dist/com.ashika.livetv_9.5.3_all.ipk
-          ares-package --info dist/com.ashika.livetv_9.5.3_all.ipk
+          test -s dist/com.ashika.livetv_9.5.4_all.ipk
+          ares-package --info dist/com.ashika.livetv_9.5.4_all.ipk
 
       - name: Verify packaged IPK contents
         run: |
           python - <<'PY'
           import io, pathlib, subprocess, tarfile
-          package = pathlib.Path("dist/com.ashika.livetv_9.5.3_all.ipk")
+          package = pathlib.Path("dist/com.ashika.livetv_9.5.4_all.ipk")
           members = subprocess.check_output(["ar", "t", str(package)], text=True).splitlines()
           data_name = next((name for name in members if name.startswith("data.tar")), None)
           assert data_name, f"No application payload found in IPK: {members}"
@@ -242,7 +244,7 @@ jobs:
       - name: Upload IPK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Ashika-TV-webOS-IPK-v9.5.3
+          name: Ashika-TV-webOS-IPK-v9.5.4
           path: dist/*.ipk
           retention-days: 90
 
@@ -250,8 +252,8 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: webos-v9.5.3
+          tag_name: webos-v9.5.4
           target_commitish: main
-          name: Ashika TV webOS v9.5.3
+          name: Ashika TV webOS v9.5.4
           generate_release_notes: true
           files: dist/*.ipk
