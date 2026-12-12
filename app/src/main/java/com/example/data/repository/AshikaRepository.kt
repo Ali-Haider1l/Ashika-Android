@@ -62,59 +62,12 @@ class AshikaRepository(
     }
 
     suspend fun ensureInitialized(): Result<Int>? {
+        // Keep first-run initialization local and predictable. Do not silently
+        // import third-party channel lists or provider feeds: availability and
+        // redistribution rights cannot be verified by the player. Users can add
+        // their own authorized M3U/M3U8 sources from the Playlists screen.
         dao.insertProfile(FamilyProfileEntity(PreferencesManager.DEFAULT_PROFILE))
-
-        // Restore the playlist indexes already used by the owner's Ashika
-        // Android/webOS repositories. These are saved as optional sources only:
-        // the app never overwrites channels or silently treats a feed as verified.
-        // Users can refresh/remove each source from the Playlists screen.
-        val legacyAndPublicSources = listOf(
-            PlaylistEntity(
-                url = "https://raw.githubusercontent.com/Shadmanislam/bdiptv/master/BD%20IPTV.m3u",
-                title = "Bangladesh IPTV (legacy Ashika source)"
-            ),
-            PlaylistEntity(
-                url = "https://raw.githubusercontent.com/ahan443/FreeHunter/refs/heads/main/HDTV.m3u",
-                title = "FreeHunter HDTV (legacy Ashika source)"
-            ),
-            PlaylistEntity(
-                url = "https://raw.githubusercontent.com/srhady/toffee-bd/refs/heads/main/toffee_playlist.m3u",
-                title = "Toffee BD (community playlist)"
-            ),
-            PlaylistEntity(
-                url = "https://github.com/abusaeeidx/Mrgify-BDIX-IPTV/raw/main/playlist.m3u",
-                title = "BDIX & BD Live TV (Mrgify)"
-            ),
-            PlaylistEntity(
-                url = "https://iptv-org.github.io/iptv/countries/bd.m3u",
-                title = "Bangladesh Free-to-Air (iptv-org)"
-            ),
-            PlaylistEntity(
-                url = "https://iptv-org.github.io/iptv/languages/ben.m3u",
-                title = "Bengali TV Channels (iptv-org)"
-            )
-        )
-        legacyAndPublicSources.forEach { dao.insertPlaylistIfMissing(it) }
-
-        // Do not leave a fresh installation on an empty channel screen. Existing
-        // user channels are never cleared or replaced; only bootstrap a source
-        // when the local library is empty. Try the saved public/legacy playlists
-        // in order and stop at the first feed that returns playable M3U entries.
-        if (dao.getChannelsSnapshot().isNotEmpty()) return null
-
-        val failures = mutableListOf<String>()
-        for (source in legacyAndPublicSources) {
-            val result = loadPlaylistFromUrl(source.url)
-            if (result.isSuccess) return result
-            failures += "${source.title}: ${result.exceptionOrNull()?.message ?: "unavailable"}"
-        }
-
-        return Result.failure(
-            IllegalStateException(
-                "No starter playlist could be loaded. Your saved sources are still available in Playlists. " +
-                    failures.joinToString("; ")
-            )
-        )
+        return null
     }
 
     suspend fun loadPlaylistFromUrl(url: String): Result<Int> {
