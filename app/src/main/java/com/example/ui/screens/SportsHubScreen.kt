@@ -78,7 +78,7 @@ fun SportsHubScreen(
     var searchOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var favoritesOnly by remember { mutableStateOf(false) }
-    var showNotice by remember { mutableStateOf(false) }
+    var showCopyright by remember { mutableStateOf(true) }\n    var showNotice by remember { mutableStateOf(false) }
     var showRefreshInfo by remember { mutableStateOf(false) }
     var bottomTab by remember { mutableStateOf(0) }
 
@@ -108,7 +108,7 @@ fun SportsHubScreen(
         }
     }
 
-    if (showNotice) {
+    if (showCopyright) {\n        AlertDialog(\n            onDismissRequest = { showCopyright = false },\n            title = { Text("Copyright") },\n            text = { Text("Ashika TV does not host or own third-party channels or broadcasts. Streams are supplied through playlists or providers configured by the user. You are responsible for ensuring that you have the right to access each stream. All content remains the property of its respective copyright owner.") },\n            confirmButton = { TextButton(onClick = { showCopyright = false }) { Text("OK") } }\n        )\n    }\n    if (showNotice) {
         AlertDialog(
             onDismissRequest = { showNotice = false },
             title = { Text("Sports notifications") },
