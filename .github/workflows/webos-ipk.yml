@@ -24,6 +24,9 @@ jobs:
   package:
     runs-on: ubuntu-latest
     steps:
+      - name: Configure Git for SHA-256 repository
+        run: git config --global init.defaultObjectFormat sha256
+
       - name: Check out source
         uses: actions/checkout@v4
         with:
