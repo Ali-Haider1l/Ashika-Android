@@ -34,4 +34,4 @@ GitHub Actions installs the official `@webos-tools/cli`, validates the feature m
 
 ## Install
 
-Download `com.ashika.livetv_9.5.6_all.ipk` from the [webOS v9.5.6 release](https://github.com/Ali-Haider1l/Ashika-tv/releases/tag/webos-v9.5.6). Install using LG webOS Developer Mode and `ares-install`.
+Download `com.ashika.livetv_9.5.6_all.ipk` from the [webOS v9.5.6 release](https://github.com/Ali-Haider1l/Ashika-Android/releases/tag/webos-v9.5.6). Install using LG webOS Developer Mode and `ares-install`.
