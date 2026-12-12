@@ -24,8 +24,17 @@ jobs:
   package:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Download source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --location --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_REF_NAME}" \
+            -o "$RUNNER_TEMP/ashika-source.tar.gz"
+          tar -xzf "$RUNNER_TEMP/ashika-source.tar.gz" \
+            --strip-components=1 -C "$GITHUB_WORKSPACE"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
