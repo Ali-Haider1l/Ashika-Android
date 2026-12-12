@@ -57,6 +57,9 @@ jobs:
       - name: Build Play Store App Bundle (unsigned until owner key is configured)
         run: gradle --no-daemon bundleRelease
 
+      - name: Build installable QA release APK
+        run: gradle --no-daemon assembleRelease
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
@@ -73,8 +76,9 @@ jobs:
       - name: Stage APK and checksum
         run: |
           mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/Ashika-TV-Android-$APP_VERSION-release-TEST.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "dist/Ashika-TV-Android-$APP_VERSION-debug.apk"
-          cp app/build/outputs/bundle/release/app-release.aab "dist/Ashika-TV-Android-$APP_VERSION-unsigned.aab"
+          cp app/build/outputs/bundle/release/app-release.aab "dist/Ashika-TV-Android-$APP_VERSION-TEST-ONLY.aab"
           (cd dist && sha256sum *.apk *.aab > SHA256SUMS.txt)
 
       - name: Upload APK artifact
@@ -90,8 +94,10 @@ jobs:
         with:
           name: Ashika TV Android v${{ github.ref_name }}
           body: |
-            Android debug APK for sideload testing. This is not the signed Android App Bundle required for Google Play publication.
-            Verify the SHA-256 checksum before installation. Test on real Android TV and phone hardware before production use.
+            Includes an installable release-variant APK and debug APK for sideload testing. The release APK/AAB use the public Android debug certificate for QA only; they are not production-signed and must not be published to Google Play.
+            Verify SHA-256SUMS.txt before installation. Test on real Android TV and phone hardware before production use.
           files: |
+            dist/Ashika-TV-Android-*-release-TEST.apk
             dist/Ashika-TV-Android-*-debug.apk
+            dist/Ashika-TV-Android-*-TEST-ONLY.aab
             dist/SHA256SUMS.txt
