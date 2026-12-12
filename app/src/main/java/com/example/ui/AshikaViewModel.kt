@@ -24,6 +24,7 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaLoadData
 import com.example.data.local.PreferencesManager
+import com.example.data.epg.EpgChannelMatcher
 import com.example.media.AshikaPlaybackEngine
 import com.example.media.AshikaPlaybackService
 import com.example.data.model.AppLanguage
@@ -1146,68 +1147,12 @@ class AshikaViewModel(
         epgChannels: List<EpgChannelEntity>,
         epgPrograms: List<EpgProgramEntity>,
         nowMillis: Long
-    ): Map<String, ChannelEpgStatus> {
-        if (epgPrograms.isEmpty() || channels.isEmpty()) return emptyMap()
-
-        val programsByIdLower = HashMap<String, MutableList<EpgProgramEntity>>()
-        for (prog in epgPrograms) {
-            val key = prog.channelId.trim().lowercase()
-            programsByIdLower.getOrPut(key) { ArrayList() }.add(prog)
-        }
-
-        val epgIdByNormName = HashMap<String, String>()
-        for (epgCh in epgChannels) {
-            val normDisplay = normalizeEpgKey(epgCh.displayName)
-            if (normDisplay.isNotEmpty()) {
-                epgIdByNormName.putIfAbsent(normDisplay, epgCh.epgId.trim().lowercase())
-            }
-            val normId = normalizeEpgKey(epgCh.epgId)
-            if (normId.isNotEmpty()) {
-                epgIdByNormName.putIfAbsent(normId, epgCh.epgId.trim().lowercase())
-            }
-        }
-        for (idKey in programsByIdLower.keys) {
-            val normId = normalizeEpgKey(idKey)
-            if (normId.isNotEmpty()) {
-                epgIdByNormName.putIfAbsent(normId, idKey)
-            }
-        }
-
-        val result = HashMap<String, ChannelEpgStatus>(channels.size)
-        for (channel in channels) {
-            val matchedKey = when {
-                channel.tvgId.isNotBlank() && programsByIdLower.containsKey(channel.tvgId.trim().lowercase()) ->
-                    channel.tvgId.trim().lowercase()
-                else -> epgIdByNormName[normalizeEpgKey(channel.name)]
-            } ?: continue
-
-            val progs = programsByIdLower[matchedKey] ?: continue
-            val currentIdx = progs.indexOfFirst { nowMillis in it.startMillis until it.endMillis }
-            val nowProg = if (currentIdx >= 0) progs[currentIdx] else null
-            val upcomingList = progs.filter { it.endMillis > nowMillis }.take(24)
-            val nextProg = if (nowProg != null) {
-                progs.firstOrNull { it.startMillis >= nowProg.endMillis }
-                    ?: progs.firstOrNull { it.startMillis > nowProg.startMillis }
-            } else {
-                upcomingList.firstOrNull()
-            }
-
-            if (nowProg != null || nextProg != null || upcomingList.isNotEmpty()) {
-                result[channel.url] = ChannelEpgStatus(
-                    now = nowProg,
-                    next = nextProg,
-                    upcoming = upcomingList
-                )
-            }
-        }
-        return result
-    }
-
-    private fun normalizeEpgKey(raw: String): String {
-        return raw.lowercase()
-            .replace(Regex("""\b(hd|fhd|sd|uhd|4k|live|tv)\b"""), "")
-            .replace(Regex("""[^a-z0-9]"""), "")
-    }
+    ): Map<String, ChannelEpgStatus> = EpgChannelMatcher.build(
+        channels = channels,
+        epgChannels = epgChannels,
+        epgPrograms = epgPrograms,
+        nowMillis = nowMillis
+    )
 
     private fun resolutionString(): String {
         return if (videoWidth > 0 && videoHeight > 0) "${videoWidth}×${videoHeight}" else "Audio / Pending"
