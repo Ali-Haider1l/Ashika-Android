@@ -2,54 +2,38 @@
 
 **Unified development line: 3.0.0**
 
-The native Android application sources and resources have been consolidated from the primary Ashika TV project. The LG webOS source is maintained under `webos/` with its own IPK workflow.
-
-Ashika TV now brings the native Android TV app and the LG webOS app source together in one repository. They remain separate platform builds because Android APKs cannot run directly on LG webOS.
+The native Android app and LG webOS app are maintained together but built separately: Android APKs do not run on LG webOS.
 
 ## Android TV edition
 
-The Android app is the native Jetpack Compose implementation migrated from the main Ashika TV project. It includes:
+The native Jetpack Compose app includes channel browsing, M3U/M3U8 playlist import, search/categories/favourites/recent channels, XMLTV EPG, Media3 playback, fullscreen, track selection, picture-in-picture, profiles, admin tools, QR/LAN utilities, diagnostics and TV/D-pad presentation.
 
-- TV-first navigation and channel browsing
-- M3U/M3U8 playlist import and local playlist library
-- Channel search, categories, favorites and recent channels
-- XMLTV / EPG guide and programme information
-- Media3 playback, fullscreen, track selection and picture-in-picture
-- Family profiles, admin tools, channel management and QR/LAN companion utilities
-- Stream health diagnostics, playback controls and local preferences
-- Remote/D-pad navigation support and landscape TV presentation
-
-**Login/signup:** the app opens directly in local Guest mode. Firebase sign-in and Google sign-in screens are not included in this build. Optional cloud-sync source remains dormant and is not initialized by the app.
+The app opens directly in local Guest mode. Firebase sign-in and Google sign-in screens are not part of the active startup experience. Legacy cloud-sync source remains in the repository and must not be represented as an enabled end-user account feature.
 
 ## LG webOS edition
 
-The `webos/` folder contains the matching LG webOS app source and feature-parity notes. Build an IPK separately using the LG webOS CLI. Android APK and webOS IPK are different packages and cannot be substituted for each other.
+The webos folder contains the LG webOS app. It includes live channel browsing, playlists, EPG, favourites/recent, player controls, sports helpers, stream health, local backup and a remote-control guide. The webOS build bundles original Ashika artwork and fonts and is packaged as an IPK.
 
-## Build Android APK
+## Builds and downloads
 
-Requirements: JDK 17, Android SDK Platform 36 (extension 1), and Gradle 9.3.1.
+- Android debug APK: GitHub Actions builds the APK and publishes a versioned sideload release. It is debug-key signed and is **not** a Google Play upload bundle.
+- LG webOS IPK: GitHub Actions packages the IPK and publishes the versioned webOS release. Install through LG Developer Mode for testing.
+- Releases: https://github.com/Ali-Haider1l/Ashika-Android/releases
+- Workflows: https://github.com/Ali-Haider1l/Ashika-Android/actions
 
-```sh
-gradle --no-daemon assembleDebug
-```
+## Store publication
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`
+See [STORE_RESEARCH_AND_SUBMISSION.md](STORE_RESEARCH_AND_SUBMISSION.md) for the product benchmark, current platform quality requirements, required listing materials and LG Seller Lounge / Google Play submission steps.
 
-GitHub Actions builds a debug APK on pushes to `main` and manual workflow dispatch. The workflow uploads `ashika-tv-android-debug`.
-
-## Build LG webOS IPK
-
-Use LG webOS CLI and the build workflow in GitHub Actions. Install the generated IPK on the paired LG TV using the webOS developer workflow. This does not install Android on the TV.
+A downloadable GitHub build is not the same as a store-approved app. Google Play requires a properly signed Android App Bundle and platform declarations. LG Apps requires Seller Lounge registration, submission documents and LG QA approval. The account owner must complete those steps using their own seller accounts and signing keys.
 
 ## Project boundaries
 
-- `Ashika-tv` is the primary source of the native Android and webOS TV application.
-- `Ashika-webos` and `Ashika-Live-TV-Android` contain earlier feature implementations and references; the current Android Compose implementation is preferred over the older Android WebView wrapper.
-- `Ashika-play-webos` is a separately branded app and is not folded into Ashika TV.
-- Taka Chain, Facebook TV, and the Web3 game remain independent projects.
+- Ashika-tv is the primary Ashika TV source.
+- Ashika-webos and Ashika-Live-TV-Android are earlier references; the current Android Compose implementation is preferred over the old Android WebView wrapper.
+- Ashika-play-webos is a separately branded app and is not folded into Ashika TV.
+- Taka Chain, Facebook TV and the Web3 game remain independent projects.
 
-## Content and privacy
+## Content, rights and privacy
 
-No channel service or stream is guaranteed. Add only playlists and streams you are authorized to access. Availability, DRM, codecs, region rules and provider terms remain controlled by each broadcaster/provider. The app does not bypass DRM or paid access controls.
-
-Cloud sync is disabled in the default Guest startup path. The project is not a production-signed release until an owner-controlled signing key and release process are configured.
+Ashika TV is a media player and playlist organizer, not a broadcaster or channel provider. Add only playlists and streams you are authorized to access. Availability, DRM, codecs, region rules and provider terms remain controlled by each broadcaster/provider. The app does not bypass DRM or paid access controls. Do not claim catch-up, recording, multiview or premium OTT entitlements unless those functions and rights are genuinely implemented.
