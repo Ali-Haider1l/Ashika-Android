@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.ChannelEntity
 import com.example.data.remote.CloudSyncUiState
+import com.example.BuildConfig
 import com.example.ui.AshikaUiState
 import com.example.ui.theme.ToffeeMagenta
 import com.example.ui.theme.ToffeeViolet
@@ -430,7 +431,7 @@ fun MoreMenuScreen(
                                 )
                             }
                             Text(
-                                text = "Ashika TV • v6.1.0",
+                                text = "Ashika TV • v${BuildConfig.VERSION_NAME}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
