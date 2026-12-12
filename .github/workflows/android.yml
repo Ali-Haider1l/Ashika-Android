@@ -2,7 +2,7 @@ name: Build Ashika TV Android
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "upgrade/quality-foundation-v3.1.0" ]
     tags: [ "android-v*" ]
   pull_request:
     branches: [ "main" ]
