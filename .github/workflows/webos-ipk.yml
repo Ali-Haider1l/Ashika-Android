@@ -44,6 +44,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ashika-art"
           curl --fail --location --silent --show-error \
             "https://api.github.com/repos/Ali-Haider1l/Ashika-tv/tarball/3e9807e08259648689322a854fee0432eaed064a" \
+            -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             -o "$RUNNER_TEMP/ashika-art.tar.gz"
           tar -xzf "$RUNNER_TEMP/ashika-art.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/ashika-art"
