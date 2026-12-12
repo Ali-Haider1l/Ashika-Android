@@ -1,61 +1,53 @@
-# Ashika TV for Android TV
+# Ashika TV — Android TV + LG webOS
 
-**Current development version: 2.0.0**
+**Unified development line: 3.0.0**
 
-Ashika TV is an Android TV-style IPTV player project for Android TV devices and HDMI streaming boxes connected to televisions, including LG webOS televisions used as an external display.
+Ashika TV now brings the native Android TV app and the LG webOS app source together in one repository. They remain separate platform builds because Android APKs cannot run directly on LG webOS.
 
-> **Important:** An Android APK cannot be installed directly on an LG webOS television. LG webOS requires a webOS application package (.ipk). This Android project is intended to run on a separate Android TV / Google TV device connected to the LG TV by HDMI. See [LG's explanation](https://www.lg.com/ca_en/support/product-support/troubleshoot/help-library/cs-CT52001643-20153621642276LST/).
+## Android TV edition
 
-## Version 2.0.0 updates
+The Android app is the native Jetpack Compose implementation migrated from the main Ashika TV project. It includes:
 
-- Fixed the player view sizing so the video surface fills the main viewing pane.
-- Improved the television interface spacing and live-channel labels.
-- Improved playlist request handling with redirect support and clearer HTTP error reporting.
-- Updated the app version metadata to 2.0.0.
+- TV-first navigation and channel browsing
+- M3U/M3U8 playlist import and local playlist library
+- Channel search, categories, favorites and recent channels
+- XMLTV / EPG guide and programme information
+- Media3 playback, fullscreen, track selection and picture-in-picture
+- Family profiles, admin tools, channel management and QR/LAN companion utilities
+- Stream health diagnostics, playback controls and local preferences
+- Remote/D-pad navigation support and landscape TV presentation
 
-## Current implementation
+**Login/signup:** the app opens directly in local Guest mode. Firebase sign-in and Google sign-in screens are not included in this build. Optional cloud-sync source remains dormant and is not initialized by the app.
 
-- Landscape-first interface designed for television screens.
-- D-pad / remote-friendly channel buttons.
-- M3U and M3U8 playlist URL loading.
-- Basic EXTINF channel-name parsing.
-- Media3 / ExoPlayer playback for supported network streams.
-- Remembers the last playlist URL locally.
-- GitHub Actions workflow builds a debug APK and uploads it as an artifact.
+## LG webOS edition
 
-## Build
+The `webos/` folder contains the matching LG webOS app source and feature-parity notes. Build an IPK separately using the LG webOS CLI. Android APK and webOS IPK are different packages and cannot be substituted for each other.
 
-Requirements: JDK 17, Android SDK Platform 35, and Gradle 8.9.
+## Build Android APK
 
-Run:
+Requirements: JDK 17, Android SDK Platform 36 (extension 1), and Gradle 9.3.1.
 
-    gradle assembleDebug
+```sh
+gradle --no-daemon assembleDebug
+```
 
-APK output: app/build/outputs/apk/debug/app-debug.apk
+APK: `app/build/outputs/apk/debug/app-debug.apk`
 
-You can also push to main or manually run the Build Ashika TV Android workflow under GitHub Actions. Download the ashika-tv-android-debug artifact from the completed run.
+GitHub Actions builds a debug APK on pushes to `main` and manual workflow dispatch. The workflow uploads `ashika-tv-android-debug`.
 
-## Install
+## Build LG webOS IPK
 
-Install the APK on a compatible Android TV / Google TV device or Android streaming box. Connect that device to the LG television using HDMI, then select the matching HDMI input on the TV.
+Use LG webOS CLI and the build workflow in GitHub Actions. Install the generated IPK on the paired LG TV using the webOS developer workflow. This does not install Android on the TV.
 
-## Add a playlist
+## Project boundaries
 
-1. Launch Ashika TV.
-2. Choose Add playlist.
-3. Enter a direct HTTP or HTTPS M3U/M3U8 playlist URL.
-4. Select a channel from the channel list to play it.
+- `Ashika-tv` is the primary source of the native Android and webOS TV application.
+- `Ashika-webos` and `Ashika-Live-TV-Android` contain earlier feature implementations and references; the current Android Compose implementation is preferred over the older Android WebView wrapper.
+- `Ashika-play-webos` is a separately branded app and is not folded into Ashika TV.
+- Taka Chain, Facebook TV, and the Web3 game remain independent projects.
 
-Only use playlists and streams that you are authorized to access. Stream compatibility depends on the provider, codecs, network, and device.
+## Content and privacy
 
-## Current limitations
+No channel service or stream is guaranteed. Add only playlists and streams you are authorized to access. Availability, DRM, codecs, region rules and provider terms remain controlled by each broadcaster/provider. The app does not bypass DRM or paid access controls.
 
-This is the initial Android TV foundation, not a finished production release. It currently supports one saved remote playlist URL and basic M3U parsing. It does not yet include EPG, favorites, multiple playlist profiles, playlist-file import, parental controls, sports scores, or a production-signed APK. DRM-protected streams may not work unless the provider's DRM and device requirements are implemented.
-
-## Related project
-
-- [Ashika TV webOS project](https://github.com/Ali-Haider1l/Ashika-tv)
-
-## License
-
-No license has been declared yet. All rights remain with the repository owner unless a license is added.
+Cloud sync is disabled in the default Guest startup path. The project is not a production-signed release until an owner-controlled signing key and release process are configured.

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Bold, clean television mark designed for the adaptive-icon safe zone. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M18,25 Q18,19 25,19 L83,19 Q90,19 90,26 L90,76 Q90,83 83,83 L25,83 Q18,83 18,76 Z" />
+    <path
+        android:fillColor="#0B1830"
+        android:pathData="M25,27 Q25,25 28,25 L80,25 Q83,25 83,28 L83,74 Q83,77 80,77 L28,77 Q25,77 25,74 Z" />
+    <path
+        android:fillColor="#20D8C5"
+        android:pathData="M43,38 L43,66 L68,52 Z" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M42,17 L33,8 M66,17 L75,8" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M37,88 L32,96 M71,88 L76,96" />
+    <path
+        android:fillColor="#FFB6A6FF"
+        android:pathData="M78,31 m-3,0 a3,3 0,1 0,6 0 a3,3 0,1 0,-6 0" />
+</vector>

@@ -1,0 +1,248 @@
+name: Ashika TV webOS IPK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "webos/**"
+      - "scripts/**"
+      - ".github/workflows/webos-ipk.yml"
+  pull_request:
+    paths:
+      - "webos/**"
+      - ".github/workflows/webos-ipk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ashika-webos-ipk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install official webOS CLI
+        run: npm install --global @webos-tools/cli@3.2.6
+
+      - name: Generate app icon
+        run: |
+          python -m pip install --quiet Pillow
+          python - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          size = 512
+          im = Image.new("RGB", (size, size))
+          px = im.load()
+          for y in range(size):
+              for x in range(size):
+                  t = (x + y) / (2 * (size - 1))
+                  px[x, y] = (int(9 + 48*t), int(12 + 15*t), int(29 + 65*t))
+          d = ImageDraw.Draw(im)
+          d.rounded_rectangle((62, 95, 450, 395), radius=52, outline=(185, 157, 255), width=18)
+          d.rounded_rectangle((88, 121, 424, 369), radius=30, fill=(28, 23, 58))
+          d.ellipse((210, 172, 302, 264), fill=(237, 49, 89))
+          d.polygon([(247, 193), (247, 243), (286, 218)], fill=(255,255,255))
+          d.rounded_rectangle((178, 414, 334, 438), radius=12, fill=(185,157,255))
+          im.resize((80, 80), Image.Resampling.LANCZOS).save("webos/icon.png", "PNG", optimize=True)
+          im.resize((130, 130), Image.Resampling.LANCZOS).save("webos/largeicon.png", "PNG", optimize=True)
+          PY
+
+      - name: Validate webOS app metadata
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          root = pathlib.Path("webos")
+          info = json.loads((root / "appinfo.json").read_text())
+          assert info["id"] and info["main"] and info["icon"]
+          for key in ("main", "icon", "largeIcon"):
+              assert (root / info[key]).is_file(), f"Missing {key}: {info[key]}"
+          from PIL import Image
+          expected_sizes = {"icon": (80, 80), "largeIcon": (130, 130)}
+          for key, expected in expected_sizes.items():
+              with Image.open(root / info[key]) as image:
+                  assert image.size == expected, f"{key} must be {expected}, got {image.size}"
+          assert (root / "index.html").is_file()
+
+          # Keep every screen/control and JavaScript function from the canonical app.
+          import re
+          canonical = pathlib.Path("ashika_live_tv.html").read_text()
+          webos = (root / "index.html").read_text()
+          ids = lambda source: set(re.findall(r"""\bid=["']([^"']+)["']""", source))
+          funcs = lambda source: set(re.findall(r"function\s+([A-Za-z_$][\w$]*)\s*\(", source))
+          missing_ids = ids(canonical) - ids(webos)
+          missing_funcs = funcs(canonical) - funcs(webos)
+          assert not missing_ids, f"Missing UI elements: {sorted(missing_ids)}"
+          assert not missing_funcs, f"Missing app functions: {sorted(missing_funcs)}"
+          required_features = ["epgPanel", "sportsPanel", "subtitleSelect", "audioSelect"]
+          for feature in required_features:
+              assert feature in webos, f"Missing webOS feature: {feature}"
+          for fn in ("ashikaLoadEpg", "ashikaParseXmltv", "ashikaSelectSubtitle", "ashikaSelectAudio"):
+              assert ("function " + fn + "(") in webos, f"Missing feature function: {fn}"
+          assert "video.canPlayType" in webos, "Native HLS-first playback fallback is missing"
+          required_features = ["epgPanel", "sportsPanel", "toffeePanel", "subtitleSelect", "audioSelect", "miniPipBtn", "backupFile"]
+          for feature in required_features:
+              assert feature in webos, f"Missing webOS feature: {feature}"
+          for fn in ("ashikaLoadEpg", "ashikaParseXmltv", "ashikaSelectSubtitle", "ashikaSelectAudio", "ashikaToggleMiniPip", "ashikaExportBackup", "ashikaImportBackup", "ashikaExtractToffeeInput", "ashikaFetchToffee", "ashikaParseJsonPlaylist", "ashikaParseHeaderQuery"):
+              assert ("function " + fn + "(") in webos, f"Missing feature function: {fn}"
+          assert "video.canPlayType" in webos and "xhr.setRequestHeader" in webos, "Native HLS / header-aware HLS playback is missing"
+          for feature in ("relayEndpoint", "relayKey", "relayStatus"):
+              assert feature in webos, f"Missing relay UI: {feature}"
+          for fn in ("ashikaSaveRelaySettings", "ashikaTestRelay", "ashikaBuildRelayUrl"):
+              assert ("function " + fn + "(") in webos, f"Missing relay integration: {fn}"
+          assert "playbackUrl" in webos and "Buffered Ahead" in webos, "Relay playback / expanded diagnostics are missing"
+          # Audit the real Android Compose screens rather than comparing only two HTML files.
+          android_root = pathlib.Path("app/src/main/java/com/example/ui")
+          android_sources = {
+              "app": (android_root / "AshikaApp.kt").read_text(),
+              "channels": (android_root / "screens/ChannelsScreen.kt").read_text(),
+              "epg": (android_root / "screens/EpgScreen.kt").read_text(),
+              "favorites": (android_root / "screens/FavoritesScreen.kt").read_text(),
+              "playlists": (android_root / "screens/PlaylistsScreen.kt").read_text(),
+              "more": (android_root / "screens/MoreMenuScreen.kt").read_text(),
+              "tools": (android_root / "screens/ToolsScreen.kt").read_text(),
+              "admin": (android_root / "screens/AdminScreen.kt").read_text(),
+              "player": (android_root / "components/LivePlayerPanel.kt").read_text(),
+              "dialogs": (android_root / "components/ChannelDialogs.kt").read_text(),
+              "viewmodel": (android_root / "AshikaViewModel.kt").read_text(),
+          }
+          android_required = {
+              "app": ["ROUTE_CHANNELS", "ROUTE_EPG", "ROUTE_FAVORITES", "ROUTE_PLAYLISTS", "ROUTE_MORE"],
+              "channels": ["fun ChannelsScreen("],
+              "epg": ["fun EpgScreen("],
+              "favorites": ["fun FavoritesScreen("],
+              "playlists": ["fun PlaylistsScreen("],
+              "more": ["fun MoreMenuScreen("],
+              "tools": ["fun ToolsScreen("],
+              "admin": ["fun AdminScreen("],
+              "player": ["fun FullscreenPlayerOverlay(", "fun StreamDiagnosticsPanel("],
+              "dialogs": ["fun ChannelPreviewBottomSheet(", "fun LanguageSelectorDialog("],
+              "viewmodel": ["fun loadPlaylistUrl(", "fun importLocalM3u(", "fun loadEpgUrl(", "fun importLocalEpg(", "fun toggleFavorite(", "fun runChannelFinder(", "fun generatePairingCode(", "fun saveAndRefreshAdminPlaylists("],
+          }
+          for source_name, tokens in android_required.items():
+              for token in tokens:
+                  assert token in android_sources[source_name], f"Android source contract missing: {source_name}: {token}"
+          webos_parity_ids = [
+              "channels", "categories", "search", "heading", "count", "player", "playerChannelList", "epgPanel",
+              "settingsModal", "playlistManager", "adminPanel", "channelPreviewModal",
+              "languageModal", "sportsPanel", "healthPanel", "statsPanel", "matchPanel",
+              "familyPanel", "remotePanel", "subtitleSelect", "audioSelect", "miniPipBtn",
+              "backupFile", "relayEndpoint"
+          ]
+          for element_id in webos_parity_ids:
+              assert re.search(r"\bid=[\"']" + re.escape(element_id) + r"[\"']", webos), f"Android parity UI missing in webOS: {element_id}"
+          webos_parity_functions = [
+              "openChannelPreview", "setAppLanguage", "ashikaDeleteProfile", "ashikaLoadEpg",
+              "ashikaImportEpg", "ashikaExportBackup", "ashikaImportBackup", "ashikaToggleMiniPip",
+              "ashikaSelectSubtitle", "ashikaSelectAudio", "ashikaSyncPhonePlaylist",
+              "ashikaAskFinder", "ashikaCheckHealth", "ashikaCreatePair", "ashikaAddMatch",
+              "ashikaSwitchProfile", "refreshAdminPlaylists"
+          ]
+          for fn in webos_parity_functions:
+              assert re.search(r"function\s+" + re.escape(fn) + r"\s*\(", webos), f"Android parity behavior missing in webOS: {fn}"
+          print("Android Compose screen contract and webOS parity controls validated")
+
+          import subprocess
+          subprocess.run(["node", "--check", "relay/api/relay.js"], check=True)
+          json.loads(pathlib.Path("relay/package.json").read_text())
+          json.loads(pathlib.Path("relay/vercel.json").read_text())
+          print("Secure relay source syntax and project configuration validated")
+          # Parse every inline JavaScript block to catch syntax errors before packaging.
+          import subprocess, tempfile
+          scripts = re.findall(r"<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>", webos, re.I)
+          for index, script in enumerate(scripts):
+              if not script.strip():
+                  continue
+              js_file = pathlib.Path(tempfile.gettempdir()) / f"ashika-webos-{index}.js"
+              js_file.write_text(script)
+              subprocess.run(["node", "--check", str(js_file)], check=True)
+          print(f"Parity checks passed: {len(ids(canonical))} baseline UI IDs, {len(funcs(canonical))} baseline functions, {len(scripts)} inline JS blocks syntax-checked; webOS EPG/sports/Toffee/backup/PiP/header-HLS checks passed")
+          print("Validated:", info["id"], info["version"])
+          PY
+
+      - name: Transpile inline JavaScript for LG webOS Chromium 53
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund @babel/core@7 @babel/preset-env@7
+          node scripts/transpile-webos.js
+
+      - name: Validate transpiled webOS runtime
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const vm = require('vm');
+          const html = fs.readFileSync('webos-build/index.html', 'utf8');
+          const info = JSON.parse(fs.readFileSync('webos-build/appinfo.json', 'utf8'));
+          if (info.version !== '9.5.2') throw new Error('App metadata version mismatch');
+          if (html.includes('.matchAll(')) throw new Error('Unsupported String.matchAll remains in webOS bundle');
+          for (const api of ['.append(', '.padStart(', 'Object.entries(']) {
+            if (html.includes(api)) throw new Error('Post-Chromium 53 API remains in webOS bundle: ' + api);
+          }
+          for (const fn of ['ashikaAddPlaylist','loadPlaylist','renderPlaylistManager','ashikaRestoreInternalChannels','ashikaExtractToffeeHtml']) {
+            if (!html.includes('function ' + fn + '(')) throw new Error('Missing runtime function: ' + fn);
+          }
+          const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
+          let match, checked = 0;
+          while ((match = re.exec(html)) !== null) {
+            const attrs = match[1], code = match[2];
+            if (!code.trim() || /\bsrc\s*=/.test(attrs) || /application\/(?:json|importmap)/i.test(attrs)) continue;
+            new vm.Script(code, { filename: 'webos-inline-' + checked + '.js' }); checked++;
+          }
+          const defaults = (html.match(/source:\s*["']built-in["']/g) || []).length;
+          if (defaults < 14) throw new Error('Expected 14 built-in channels; found ' + defaults);
+          for (const marker of ['Add &amp; Save More Playlists','Saved Playlists','Upload M3U File','Kolkata TV','Zee Bangla HD']) {
+            if (!html.includes(marker)) throw new Error('Missing packaged feature/content: ' + marker);
+          }
+          console.log('Transpiled runtime validated:', checked, 'inline scripts;', defaults, 'built-in channel entries.');
+          NODE
+
+      - name: Package IPK
+        run: |
+          mkdir -p dist
+          ares-config --profile tv
+          ares-package --no-minify --outdir dist webos-build
+          test -s dist/com.ashika.livetv_9.5.2_all.ipk
+          ares-package --info dist/com.ashika.livetv_9.5.2_all.ipk
+
+      - name: Verify packaged IPK contents
+        run: |
+          python - <<'PY'
+          import io, pathlib, subprocess, tarfile
+          package = pathlib.Path("dist/com.ashika.livetv_9.5.2_all.ipk")
+          members = subprocess.check_output(["ar", "t", str(package)], text=True).splitlines()
+          data_name = next((name for name in members if name.startswith("data.tar")), None)
+          assert data_name, f"No application payload found in IPK: {members}"
+          payload = subprocess.check_output(["ar", "p", str(package), data_name])
+          with tarfile.open(fileobj=io.BytesIO(payload), mode="r:*") as archive:
+              files = {pathlib.PurePosixPath(item.name).name: item for item in archive.getmembers() if item.isfile()}
+              for required in ("index.html", "appinfo.json", "icon.png", "largeicon.png"):
+                  assert required in files, f"Missing {required} inside IPK"
+              assert files["index.html"].size >= 40000, "Packaged app HTML is unexpectedly incomplete"
+              print("IPK payload verified:", {name: files[name].size for name in ("index.html", "appinfo.json", "icon.png", "largeicon.png")})
+          print("Final IPK bytes:", package.stat().st_size)
+          PY
+
+      - name: Upload IPK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ashika-TV-webOS-IPK-v9.5.2
+          path: dist/*.ipk
+          retention-days: 90
+
+      - name: Publish webOS IPK release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: webos-v9.5.2
+          target_commitish: main
+          name: Ashika TV webOS v9.5.2
+          generate_release_notes: true
+          files: dist/*.ipk
