@@ -36,8 +36,8 @@ class M3uParserTest {
         val playlist = """
             #EXTM3U
             #EXTINF:-1 group-title="Sports",Sports Live
-            #EXTVLCOPT:http-user-agent=Ashika%20TV
-            #EXTVLCOPT:http-referrer=https%3A%2F%2Fexample.com%2F
+            #EXTVLCOPT:http-user-agent=Ashika TV
+            #EXTVLCOPT:http-referrer=https://example.com/
             https://stream.example/sports/index.m3u8
         """.trimIndent()
 
