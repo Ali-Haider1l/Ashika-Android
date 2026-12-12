@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -537,6 +538,15 @@ class AshikaViewModel(
                 )
             )
         }
+        val mediaItem = MediaItem.Builder()
+            .setUri(channel.url)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(channel.name)
+                    .setArtist(channel.groupTitle)
+                    .build()
+            )
+            .build()
         val headers = M3uParser.parseHeadersMap(channel.headersJson)
         if (headers.isNotEmpty()) {
             val userAgent = headers.entries.firstOrNull {
@@ -553,10 +563,10 @@ class AshikaViewModel(
                 }
             val mediaSource = DefaultMediaSourceFactory(appContext)
                 .setDataSourceFactory(httpFactory)
-                .createMediaSource(MediaItem.fromUri(channel.url))
+                .createMediaSource(mediaItem)
             exoPlayer.setMediaSource(mediaSource)
         } else {
-            exoPlayer.setMediaItem(MediaItem.fromUri(channel.url))
+            exoPlayer.setMediaItem(mediaItem)
         }
         exoPlayer.prepare()
         exoPlayer.playWhenReady = true
