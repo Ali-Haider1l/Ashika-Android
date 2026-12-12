@@ -1439,6 +1439,29 @@ document.addEventListener("keydown", e => {
   else closeMenuMobile();
   e.preventDefault(); e.stopPropagation(); return;
  }
+ // Numeric channel entry works with universal remotes that expose number keys.
+ const digit = /^[0-9]$/.test(key) ? key : (code >= 48 && code <= 57 ? String(code - 48) : (code >= 96 && code <= 105 ? String(code - 96) : ""));
+ if (digit) {
+  window.ashikaRemoteDigits = ((window.ashikaRemoteDigits || "") + digit).slice(-3);
+  let display = document.getElementById("ashikaRemoteChannelNumber");
+  if (!display) {
+   display = document.createElement("div");
+   display.id = "ashikaRemoteChannelNumber";
+   display.style.cssText = "position:fixed;right:4%;top:16%;z-index:10000;padding:18px 26px;border:2px solid #b69cff;border-radius:14px;background:rgba(12,14,32,.94);color:#fff;font-size:34px;font-weight:800;letter-spacing:4px;box-shadow:0 10px 36px #0009;display:none";
+   document.body.appendChild(display);
+  }
+  display.textContent = "CH  " + window.ashikaRemoteDigits;
+  display.style.display = "block";
+  if (window.ashikaRemoteDigitTimer) clearTimeout(window.ashikaRemoteDigitTimer);
+  window.ashikaRemoteDigitTimer = setTimeout(() => {
+   const number = parseInt(window.ashikaRemoteDigits || "0", 10);
+   const selected = channels.find(c => String(c.number || c.channelNumber || "") === String(number)) || channels[number - 1];
+   if (selected) playChannel(selected);
+   display.style.display = "none";
+   window.ashikaRemoteDigits = "";
+  }, 1400);
+  e.preventDefault(); return;
+ }
  if (key === "Play" || key === "Pause") {
   const video=document.getElementById("player");
   if(video){ if(video.paused) video.play().catch(()=>{}); else video.pause(); }
