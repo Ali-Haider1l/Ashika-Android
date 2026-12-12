@@ -12,8 +12,8 @@ android {
     applicationId = "com.ashika.tv.android"
     minSdk = 24
     targetSdk = 36
-    versionCode = 31
-    versionName = "3.1.0"
+    versionCode = 32
+    versionName = "3.2.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -69,6 +69,7 @@ dependencies {
   implementation(libs.androidx.media3.exoplayer)
   implementation(libs.androidx.media3.exoplayer.hls)
   implementation(libs.androidx.media3.ui)
+  implementation(libs.androidx.media3.session)
   implementation(libs.zxing.core)
   // implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
@@ -103,4 +104,4 @@ dependencies {
   // "ksp"(libs.moshi.kotlin.codegen)
 }
 
-// Ashika TV Android build 3.1.0.
+// Ashika TV Android build 3.2.0.
