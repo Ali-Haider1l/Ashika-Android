@@ -12,6 +12,8 @@ import okhttp3.Request
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 data class M3uChannel(
@@ -70,7 +72,12 @@ class M3uPlaylistService(
                     if (!response.isSuccessful) {
                         return@withContext Result.failure(IOException("HTTP ${response.code}"))
                     }
-                    val body = response.body?.string().orEmpty()
+                    val responseBody = response.body
+                        ?: return@withContext Result.failure(IOException("Playlist response was empty."))
+                    if (responseBody.contentLength() > MAX_PLAYLIST_BYTES) {
+                        return@withContext Result.failure(IOException("Playlist is larger than the 16 MB safety limit."))
+                    }
+                    val body = responseBody.byteStream().use { readBoundedUtf8(it) }
                     val parsed = parseContent(body, sourceLabel = cleanUrl, sourceType = "playlist")
                     if (parsed.channels.isEmpty()) {
                         return@withContext Result.failure(
@@ -79,6 +86,8 @@ class M3uPlaylistService(
                     }
                     Result.success(parsed)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Result.failure(e)
             }
@@ -92,7 +101,10 @@ class M3uPlaylistService(
                         IOException("Local M3U file is missing or unreadable: ${file.name}")
                     )
                 }
-                val content = file.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                if (file.length() > MAX_PLAYLIST_BYTES) {
+                    return@withContext Result.failure(IOException("Playlist is larger than the 16 MB safety limit."))
+                }
+                val content = file.inputStream().use { readBoundedUtf8(it) }
                 val parsed = parseContent(content, sourceLabel = file.name, sourceType = "file")
                 if (parsed.channels.isEmpty()) {
                     return@withContext Result.failure(
@@ -100,6 +112,8 @@ class M3uPlaylistService(
                     )
                 }
                 Result.success(parsed)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Result.failure(e)
             }
@@ -132,7 +146,7 @@ class M3uPlaylistService(
         sourceType: String = "file"
     ): Result<M3uPlaylistResult> = withContext(Dispatchers.IO) {
         try {
-            val content = inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val content = inputStream.use { readBoundedUtf8(it) }
             val parsed = parseContent(content, sourceLabel = sourceLabel, sourceType = sourceType)
             if (parsed.channels.isEmpty()) {
                 return@withContext Result.failure(
@@ -140,6 +154,8 @@ class M3uPlaylistService(
                 )
             }
             Result.success(parsed)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -168,7 +184,25 @@ class M3uPlaylistService(
         )
     }
 
+    private fun readBoundedUtf8(input: InputStream): String {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            if (total > MAX_PLAYLIST_BYTES) {
+                throw IOException("Playlist is larger than the 16 MB safety limit.")
+            }
+            output.write(buffer, 0, count)
+        }
+        return output.toString(Charsets.UTF_8.name())
+    }
+
     companion object {
+        private const val MAX_PLAYLIST_BYTES = 16 * 1024 * 1024
+
         private fun defaultHttpClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(12, TimeUnit.SECONDS)
             .readTimeout(25, TimeUnit.SECONDS)
