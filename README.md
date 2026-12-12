@@ -2,6 +2,8 @@
 
 **Unified development line: 3.0.0**
 
+The native Android application sources and resources have been consolidated from the primary Ashika TV project. The LG webOS source is maintained under `webos/` with its own IPK workflow.
+
 Ashika TV now brings the native Android TV app and the LG webOS app source together in one repository. They remain separate platform builds because Android APKs cannot run directly on LG webOS.
 
 ## Android TV edition
