@@ -163,6 +163,8 @@ class AshikaViewModel(
     private var videoFrameRateFps = 0f
     private var videoCodecLabel = ""
     private var totalDroppedFrames = 0
+    private var playbackRetryCount = 0
+    private var playbackGeneration = 0L
 
     private val analyticsListener = object : AnalyticsListener {
         override fun onBandwidthEstimate(
@@ -231,6 +233,7 @@ class AshikaViewModel(
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) playbackRetryCount = 0
             controls.update { it.copy(isPlaying = isPlaying) }
             refreshStreamHealth()
         }
@@ -275,7 +278,18 @@ class AshikaViewModel(
                     )
                 )
             }
-            emitMessage("Playback error: ${error.errorCodeName}")
+            emitMessage("Playback error: " + error.errorCodeName)
+            val retryableNetworkError = error.errorCodeName.contains("IO_NETWORK_CONNECTION") || error.errorCodeName.contains("IO_UNSPECIFIED")
+            if (current != null && retryableNetworkError && playbackRetryCount < 2) {
+                playbackRetryCount += 1
+                val retryNumber = playbackRetryCount
+                val generation = playbackGeneration
+                emitMessage("Network interrupted. Reconnecting (" + retryNumber + "/2)…")
+                viewModelScope.launch {
+                    delay(1_000L * retryNumber)
+                    if (playbackGeneration == generation && controls.value.currentChannel?.url == current.url && !exoPlayer.isPlaying) prepareAndPlay(current)
+                }
+            }
         }
     }
 
@@ -512,6 +526,12 @@ class AshikaViewModel(
 
     @OptIn(UnstableApi::class)
     fun playChannel(channel: ChannelEntity) {
+        playbackGeneration += 1
+        playbackRetryCount = 0
+        prepareAndPlay(channel)
+    }
+
+    private fun prepareAndPlay(channel: ChannelEntity) {
         videoWidth = 0
         videoHeight = 0
         measuredBitrateEstimateBps = 0L
@@ -588,6 +608,8 @@ class AshikaViewModel(
     }
 
     fun stopPlayback() {
+        playbackGeneration += 1
+        playbackRetryCount = 0
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
         videoWidth = 0

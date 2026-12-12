@@ -493,6 +493,8 @@ let editingChannelUrl = null;
 let category = "All";
 let page = "all";
 let hlsInstance = null;
+let playbackRetryCount = 0;
+let playbackRetryTimer = null;
 const storedEpg = ashikaReadJson("ashika_epg_data", []);
 let epgData = Array.isArray(storedEpg) ? storedEpg : [];
 const storedEpgNames = ashikaReadJson("ashika_epg_channels", {});
@@ -755,7 +757,28 @@ function ashikaBuildRelayUrl(sourceUrl,headers){
  }catch(_){return "";}
 }
 
-function playChannel(c) {
+function ashikaSchedulePlaybackRetry(channel, reason) {
+ if (playbackRetryTimer || currentChannelUrl !== channel.url) return;
+ if (playbackRetryCount >= 2) {
+  lastPlaybackError = reason + " • Retry limit reached";
+  document.getElementById("healthResult").textContent = lastPlaybackError + ". Check the stream URL, provider and network.";
+  return;
+ }
+ playbackRetryCount += 1;
+ const attempt = playbackRetryCount;
+ lastPlaybackError = reason + " • reconnecting " + attempt + "/2";
+ document.getElementById("playingName").textContent = channel.name + " • Reconnecting " + attempt + "/2";
+ playbackRetryTimer = setTimeout(function () {
+  playbackRetryTimer = null;
+  if (currentChannelUrl === channel.url) playChannel(channel, true);
+ }, 900 * attempt);
+}
+function playChannel(c, isRetry) {
+ if (!isRetry) {
+  playbackRetryCount = 0;
+  if (playbackRetryTimer) clearTimeout(playbackRetryTimer);
+  playbackRetryTimer = null;
+ }
  commitWatchTime();
  const video = document.getElementById("player");
  currentChannelUrl = c.url;
@@ -770,14 +793,15 @@ function playChannel(c) {
  const playbackHeaders=relayedUrl?{}:headers;
  const hasHeaders=Object.keys(playbackHeaders).length>0;
  lastPlaybackError="";
- video.onerror=()=>{const code=video.error?video.error.code:0;lastPlaybackError="HTMLMediaError "+code;document.getElementById("playingName").textContent=c.name+" • Playback error "+code;document.getElementById("healthResult").textContent="Playback error "+code+". Check stream URL, codec, relay allowlist/key, network and provider availability.";};
+ video.onerror=()=>{const code=video.error?video.error.code:0;lastPlaybackError="HTMLMediaError "+code;document.getElementById("playingName").textContent=c.name+" • Playback error "+code;document.getElementById("healthResult").textContent="Playback error "+code+". Checking connection and retrying if the failure is temporary.";ashikaSchedulePlaybackRetry(c,"HTMLMediaError "+code);};
+ video.onplaying=()=>{playbackRetryCount=0;lastPlaybackError="";};
  video.onloadedmetadata=ashikaRefreshTracks;
  const isHls=/\.m3u8(\?|$)/i.test(c.url);
  const nativeHls=isHls&&!hasHeaders&&video.canPlayType("application/vnd.apple.mpegurl")!=="";
  if(nativeHls){video.src=playbackUrl;video.play().catch(e=>{lastPlaybackError=e.message||"Playback rejected";});}
  else if(isHls&&window.Hls&&Hls.isSupported()){
   hlsInstance=new Hls({enableWorker:false,lowLatencyMode:false,backBufferLength:30,xhrSetup:(xhr)=>{Object.keys(playbackHeaders).forEach(k=>{try{xhr.setRequestHeader(k,String(playbackHeaders[k]));}catch(_){}});}});
-  hlsInstance.on(Hls.Events.ERROR,(_event,data)=>{if(data&&data.fatal){lastPlaybackError="HLS "+data.details;document.getElementById("playingName").textContent=c.name+" • HLS "+data.details;if(data.type===Hls.ErrorTypes.NETWORK_ERROR)hlsInstance.startLoad();else if(data.type===Hls.ErrorTypes.MEDIA_ERROR)hlsInstance.recoverMediaError();else{hlsInstance.destroy();hlsInstance=null;}}});
+  hlsInstance.on(Hls.Events.ERROR,(_event,data)=>{if(data&&data.fatal){lastPlaybackError="HLS "+data.details;document.getElementById("playingName").textContent=c.name+" • HLS "+data.details;if(data.type===Hls.ErrorTypes.NETWORK_ERROR||data.type===Hls.ErrorTypes.MEDIA_ERROR){ashikaSchedulePlaybackRetry(c,"HLS "+data.details);}else{hlsInstance.destroy();hlsInstance=null;}}});
   hlsInstance.on(Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>{}));
   hlsInstance.on(Hls.Events.SUBTITLE_TRACKS_UPDATED,ashikaRefreshTracks);
   hlsInstance.on(Hls.Events.AUDIO_TRACKS_UPDATED,ashikaRefreshTracks);
@@ -812,6 +836,9 @@ function toggleChannelList() {
  document.getElementById("playerLayout").classList.toggle("channels-hidden");
 }
 function stopPlayer() {
+ if (playbackRetryTimer) clearTimeout(playbackRetryTimer);
+ playbackRetryTimer = null;
+ playbackRetryCount = 0;
  document.body.classList.remove("ashika-mini-pip");
  const mini=document.getElementById("miniPipBtn");if(mini)mini.textContent="MINI / PIP";
  commitWatchTime();
@@ -1418,7 +1445,7 @@ function ashikaRenderEpg(){
 function ashikaClearEpg(){epgData=[];epgChannelNames={};localStorage.removeItem("ashika_epg_data");localStorage.removeItem("ashika_epg_channels");ashikaRenderEpg();}
 
 function openToffee() { window.open("https://toffeelive.com", "_blank", "noopener"); }
-function showAbout() { alert("Ashika Live TV v9.5.2\nFree and authorized M3U / HLS streams only."); }
+function showAbout() { alert("Ashika TV v9.6.0\nFree and authorized M3U / HLS streams only."); }
 function dismissSplash() {
  const s = document.getElementById("ashikaSplash");
  if (s) { s.style.opacity = "0"; setTimeout(() => s.remove(), 400); }

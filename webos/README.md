@@ -7,7 +7,7 @@ This is the LG webOS TV implementation of Ashika TV, built separately from the A
 The webOS app includes equivalents for the Android app's main destinations and workflows:
 
 - Live channels, search, categories, favorites and recently watched
-- Channel playback, previous/next channel, channel drawer, fullscreen, mini-player, subtitle/audio track selection and stream diagnostics
+- Channel playback with up to two bounded reconnect attempts for temporary media/network failures, previous/next channel, channel drawer, fullscreen, mini-player, subtitle/audio track selection and stream diagnostics
 - Channel preview with EPG details, add/edit/delete channel
 - M3U URL and local-file import, saved playlist refresh/removal, companion phone-to-TV sync
 - XMLTV EPG URL/file import, refresh, clear and programme listing
@@ -34,4 +34,4 @@ GitHub Actions installs the official `@webos-tools/cli`, validates the feature m
 
 ## Install
 
-Download `com.ashika.livetv_9.5.6_all.ipk` from the [webOS v9.5.6 release](https://github.com/Ali-Haider1l/Ashika-Android/releases/tag/webos-v9.5.6). Install using LG webOS Developer Mode and `ares-install`.
+Download `com.ashika.livetv_9.6.0_all.ipk` from the [webOS v9.6.0 release](https://github.com/Ali-Haider1l/Ashika-Android/releases/tag/webos-v9.6.0). Install using LG webOS Developer Mode and `ares-install`.
