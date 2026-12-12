@@ -33,8 +33,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -57,7 +59,6 @@ fun PlaylistsScreen(
 ) {
     val clipboardManager = LocalClipboardManager.current
     val isBn = uiState.isBanglaMode
-    val lang = uiState.appLanguage
     var playlistUrlInput by remember { mutableStateOf("") }
     var epgUrlInput by remember(uiState.epgUrl) { mutableStateOf(uiState.epgUrl) }
     var lanUrlInput by remember(uiState.lanSyncUrl) {
