@@ -1,4 +1,4 @@
-# Ashika Live TV for LG webOS
+# Ashika TV for LG webOS
 
 This is the LG webOS TV implementation of Ashika TV, built separately from the Android Jetpack Compose app and adapted for TV remote navigation and the webOS media stack.
 
