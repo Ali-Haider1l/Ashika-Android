@@ -2,6 +2,7 @@ package com.example.ui
 
 import android.content.ContentResolver
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
@@ -22,6 +23,8 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaLoadData
 import com.example.data.local.PreferencesManager
+import com.example.media.AshikaPlaybackEngine
+import com.example.media.AshikaPlaybackService
 import com.example.data.model.AppLanguage
 import com.example.data.model.ChannelEntity
 import com.example.data.model.ChannelEpgStatus
@@ -143,7 +146,7 @@ class AshikaViewModel(
     val userEmail: String = ""
 ) : ViewModel() {
 
-    val exoPlayer: ExoPlayer = ExoPlayer.Builder(appContext).build()
+    val exoPlayer: ExoPlayer = AshikaPlaybackEngine.getPlayer(appContext)
 
     private val controls = MutableStateFlow(LocalControlsState())
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -450,6 +453,8 @@ class AshikaViewModel(
     )
 
     init {
+        // The service owns the shared player lifecycle so playback survives Activity/ViewModel recreation.
+        appContext.startService(Intent(appContext, AshikaPlaybackService::class.java))
         exoPlayer.addListener(playerListener)
         exoPlayer.addAnalyticsListener(analyticsListener)
         viewModelScope.launch {
@@ -1205,7 +1210,7 @@ class AshikaViewModel(
     override fun onCleared() {
         exoPlayer.removeListener(playerListener)
         exoPlayer.removeAnalyticsListener(analyticsListener)
-        exoPlayer.release()
+        // PlaybackService owns and releases the shared player; ViewModel only detaches its observers.
         super.onCleared()
     }
 
