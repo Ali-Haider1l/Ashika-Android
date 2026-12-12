@@ -30,6 +30,7 @@ jobs:
         run: |
           curl --fail --location --silent --show-error \
             -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_REF_NAME}" \
             -o "$RUNNER_TEMP/ashika-source.tar.gz"
@@ -37,6 +38,8 @@ jobs:
             --strip-components=1 -C "$GITHUB_WORKSPACE"
 
       - name: Bundle original Ashika artwork and fonts
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/ashika-art"
           curl --fail --location --silent --show-error \
