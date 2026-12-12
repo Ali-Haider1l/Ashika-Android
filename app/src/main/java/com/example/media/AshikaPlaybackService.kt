@@ -6,8 +6,9 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 
 /**
- * Single-process playback engine shared by the UI and MediaSessionService.
- * The service, not a screen-scoped ViewModel, owns the player lifecycle.
+ * Process-scoped playback engine shared by the UI and MediaSessionService.
+ * Keeping the player process-scoped prevents a temporary service teardown from
+ * leaving a still-live ViewModel with a released ExoPlayer instance.
  */
 object AshikaPlaybackEngine {
     @Volatile
@@ -21,14 +22,6 @@ object AshikaPlaybackEngine {
         }
     }
 
-    fun release(player: ExoPlayer) {
-        synchronized(this) {
-            if (playerInstance === player) {
-                player.release()
-                playerInstance = null
-            }
-        }
-    }
 }
 
 /**
@@ -37,12 +30,10 @@ object AshikaPlaybackEngine {
  */
 class AshikaPlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
-    private var sharedPlayer: ExoPlayer? = null
 
     override fun onCreate() {
         super.onCreate()
         val player = AshikaPlaybackEngine.getPlayer(applicationContext)
-        sharedPlayer = player
         val mediaSession = MediaSession.Builder(this, player).build()
         session = mediaSession
         addSession(mediaSession)
@@ -53,8 +44,6 @@ class AshikaPlaybackService : MediaSessionService() {
     override fun onDestroy() {
         session?.release()
         session = null
-        sharedPlayer?.let { AshikaPlaybackEngine.release(it) }
-        sharedPlayer = null
         super.onDestroy()
     }
 }
