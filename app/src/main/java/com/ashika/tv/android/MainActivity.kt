@@ -63,14 +63,14 @@ class MainActivity : Activity() {
     private fun buildInterface() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(18, 14, 18, 14)
-            setBackgroundColor(0xFF10131B.toInt())
+            setPadding(24, 18, 24, 18)
+            setBackgroundColor(0xFF080B12.toInt())
         }
         val left = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
         val heading = TextView(this).apply {
-            text = "ASHIKA TV"
+            text = "ASHIKA TV  •  LIVE"
             textSize = 24f
             setTextColor(0xFFFFFFFF.toInt())
             setPadding(4, 0, 0, 8)
@@ -88,20 +88,20 @@ class MainActivity : Activity() {
         }
         left.addView(heading)
         left.addView(statusText)
-        left.addView(playerView, LinearLayout.LayoutParams(0, 0, 1f))
+        left.addView(playerView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
         val right = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(14, 0, 0, 0)
         }
         val channelTitle = TextView(this).apply {
-            text = "CHANNELS"
+            text = "LIVE CHANNELS"
             textSize = 18f
             setTextColor(0xFFFFFFFF.toInt())
             setPadding(0, 4, 0, 8)
         }
         val addButton = Button(this).apply {
-            text = "Add playlist"
+            text = "＋  Add playlist"
             isFocusable = true
             setOnClickListener { showPlaylistDialog() }
         }
@@ -155,8 +155,10 @@ class MainActivity : Activity() {
                 val connection = (URL(address).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 15000
                     readTimeout = 20000
-                    setRequestProperty("User-Agent", "AshikaTV/1.0")
+                    setRequestProperty("User-Agent", "AshikaTV/2.0")
+                    instanceFollowRedirects = true
                 }
+                if (connection.responseCode !in 200..299) throw IllegalStateException("HTTP ${connection.responseCode}")
                 val body = connection.inputStream.bufferedReader().use { it.readText() }
                 connection.disconnect()
                 val parsed = parseM3u(body)
@@ -183,7 +185,7 @@ class MainActivity : Activity() {
             val line = raw.trim()
             when {
                 line.startsWith("#EXTINF", ignoreCase = true) -> {
-                    pendingName = line.substringAfter(',', "Live channel").trim().ifBlank { "Live channel" }
+                    pendingName = line.substringAfter(',', "Live channel").trim().ifBlank { line.substringAfter("tvg-name=\"", "Live channel").substringBefore("\"").ifBlank { "Live channel" } }
                 }
                 line.isNotBlank() && !line.startsWith("#") &&
                     (line.startsWith("http://") || line.startsWith("https://")) -> {
