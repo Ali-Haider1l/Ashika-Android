@@ -60,27 +60,10 @@ jobs:
       - name: Install official webOS CLI
         run: npm install --global @webos-tools/cli@3.2.6
 
-      - name: Generate app icon
+      - name: Generate Ashika TV launcher artwork
         run: |
           python -m pip install --quiet Pillow
-          python - <<'PY'
-          from PIL import Image, ImageDraw, ImageFont
-          size = 512
-          im = Image.new("RGB", (size, size))
-          px = im.load()
-          for y in range(size):
-              for x in range(size):
-                  t = (x + y) / (2 * (size - 1))
-                  px[x, y] = (int(9 + 48*t), int(12 + 15*t), int(29 + 65*t))
-          d = ImageDraw.Draw(im)
-          d.rounded_rectangle((62, 95, 450, 395), radius=52, outline=(185, 157, 255), width=18)
-          d.rounded_rectangle((88, 121, 424, 369), radius=30, fill=(28, 23, 58))
-          d.ellipse((210, 172, 302, 264), fill=(237, 49, 89))
-          d.polygon([(247, 193), (247, 243), (286, 218)], fill=(255,255,255))
-          d.rounded_rectangle((178, 414, 334, 438), radius=12, fill=(185,157,255))
-          im.resize((80, 80), Image.Resampling.LANCZOS).save("webos/icon.png", "PNG", optimize=True)
-          im.resize((130, 130), Image.Resampling.LANCZOS).save("webos/largeicon.png", "PNG", optimize=True)
-          PY
+          python scripts/generate-webos-icon.py
 
       - name: Validate webOS app metadata
         run: |
