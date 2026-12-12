@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ashika TV · Admin</title>
+<style>
+:root{color-scheme:dark;--bg:#090d14;--panel:#141b25;--line:#303b49;--muted:#9aa5b4;--orange:#ff762e;--red:#e74732}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f8fb;font:15px system-ui, sans-serif}
+header{padding:22px max(18px,calc((100% - 1100px)/2));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:#0d131c;position:sticky;top:0}
+h1{font-size:20px;margin:0}main{max-width:1100px;margin:auto;padding:22px 16px 60px}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+input,select,textarea{width:100%;background:#0b1119;border:1px solid var(--line);border-radius:9px;padding:11px;color:white;margin:5px 0 12px;font:inherit}
+button{background:linear-gradient(100deg,var(--orange),var(--red));border:0;border-radius:9px;color:white;padding:11px 16px;font-weight:700;cursor:pointer}
+button.secondary{background:#263241}button.danger{background:#7c2930}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tabs button.active{outline:2px solid var(--orange)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.item{padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;display:flex;justify-content:space-between;gap:12px;align-items:center}.item small{display:block;color:var(--muted);overflow-wrap:anywhere}
+#status{padding:10px 12px;border-radius:9px;background:#182331;margin:12px 0;white-space:pre-wrap}.hidden{display:none}
+@media(max-width:650px){.grid{grid-template-columns:1fr}header{padding:16px}}
+</style></head>
+<body>
+<header><h1>ASHIKA TV <span style="color:var(--orange)">ADMIN</span></h1><span class="muted">Catalog · Sports · EPG</span></header>
+<main>
+<section class="panel" id="login"><h2>Connect admin</h2><p class="muted">Enter your deployed backend URL and admin API key. The key is kept only in this browser tab.</p>
+<label>Backend URL<input id="base" placeholder="https://your-project.vercel.app"></label><label>Admin API key<input id="key" type="password" autocomplete="off"></label><button id="connect">Connect</button></section>
+<div id="app" class="hidden">
+<div id="status">Connected.</div>
+<div class="tabs"><button class="active" data-tab="channels">Channels</button><button data-tab="events">Sports events</button><button data-tab="epg">EPG programmes</button></div>
+<section id="channels" class="panel"><h2>Channel catalogue</h2><div class="grid">
+<label>Channel name<input id="ch-name" placeholder="Channel name"></label><label>Category<input id="ch-category" placeholder="Sports / News / Entertainment"></label>
+<label>Country<input id="ch-country" placeholder="Bangladesh"></label><label>Logo URL<input id="ch-logo" placeholder="https://..."></label>
+<label>Authorized stream URL<input id="ch-url" placeholder="https://...m3u8"></label><label>EPG ID<input id="ch-epg" placeholder="channel.xmltv.id"></label></div><button id="add-channel">Add channel</button><div id="channel-list"></div></section>
+<section id="events" class="panel hidden"><h2>Sports events</h2><div class="grid">
+<label>Sport<select id="ev-sport"><option>cricket</option><option>football</option><option>boxing</option><option>other</option></select></label><label>Competition<input id="ev-comp"></label>
+<label>Home team<input id="ev-home"></label><label>Away team<input id="ev-away"></label>
+<label>Home logo URL<input id="ev-hlogo"></label><label>Away logo URL<input id="ev-alogo"></label>
+<label>Start time<input id="ev-time" type="datetime-local"></label><label>Status<select id="ev-status"><option>scheduled</option><option>live</option><option>finished</option><option>postponed</option></select></label>
+<label>Home score<input id="ev-hscore"></label><label>Away score<input id="ev-ascore"></label></div><button id="add-event">Add event</button><div id="event-list"></div></section>
+<section id="epg" class="panel hidden"><h2>EPG programme</h2><div class="grid">
+<label>Channel ID<input id="epg-channel" placeholder="Channel UUID"></label><label>Programme title<input id="epg-title"></label>
+<label>Start<input id="epg-start" type="datetime-local"></label><label>End<input id="epg-end" type="datetime-local"></label></div><label>Description<textarea id="epg-description"></textarea></label><button id="add-epg">Add programme</button><p class="muted">Use the channel UUID shown in the Channels catalogue API. XMLTV bulk import can be added as a provider-specific ingestion job.</p></section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);let base="",key="",catalog={channels:[],events:[],epg:[]};
+function say(s){$("status").textContent=s}
+async function request(path,method="GET",body){const r=await fetch(base+path,{method,headers:{"Content-Type":"application/json",...(method!=="GET"?{Authorization:"Bearer "+key}:{})},...(body?{body:JSON.stringify(body)}:{})});const j=await r.json().catch(()=>({error:"Invalid server response"}));if(!r.ok)throw Error(j.error||"HTTP "+r.status);return j}
+function itemList(target,rows,kind){$(target).innerHTML=rows.map(x=>'<div class="item"><div><b>'+esc(x.name||x.home_team+" vs "+x.away_team||x.title)+'</b><small>'+esc(x.category||x.sport||x.start_time||x.stream_url||"")+'</small><small>'+esc(x.id)+'</small></div><button class="danger" data-delete="'+esc(x.id)+'" data-table="'+kind+'">Delete</button></div>').join("")||'<p class="muted">No records yet.</p>'}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function load(){catalog=await request("/api/catalog");itemList("channel-list",catalog.channels||[],"channels");itemList("event-list",catalog.events||[],"sports_events");}
+$("connect").onclick=async()=>{try{base=$("base").value.trim().replace(/\/$/,"");key=$("key").value;if(!/^https:\/\//.test(base)||key.length<32)throw Error("Enter an HTTPS backend URL and a valid admin key.");$("app").classList.remove("hidden");await load();$("login").classList.add("hidden");say("Connected to Ashika backend.");}catch(e){$("app").classList.add("hidden");alert(e.message)}};
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));["channels","events","epg"].forEach(t=>$(t).classList.toggle("hidden",t!==b.dataset.tab))});
+$("add-channel").onclick=async()=>{try{await request("/api/admin","POST",{table:"channels",data:{name:$("ch-name").value,category:$("ch-category").value,country:$("ch-country").value,logo_url:$("ch-logo").value,stream_url:$("ch-url").value,epg_id:$("ch-epg").value,is_active:true}});await load();say("Channel added.");}catch(e){say(e.message)}};
+$("add-event").onclick=async()=>{try{await request("/api/admin","POST",{table:"sports_events",data:{sport:$("ev-sport").value,competition:$("ev-comp").value,home_team:$("ev-home").value,away_team:$("ev-away").value,home_logo:$("ev-hlogo").value,away_logo:$("ev-alogo").value,start_time:new Date($("ev-time").value).toISOString(),status:$("ev-status").value,home_score:$("ev-hscore").value,away_score:$("ev-ascore").value,is_published:true}});await load();say("Event added.");}catch(e){say(e.message)}};
+$("add-epg").onclick=async()=>{try{await request("/api/admin","POST",{table:"epg_programs",data:{channel_id:$("epg-channel").value,title:$("epg-title").value,description:$("epg-description").value,start_time:new Date($("epg-start").value).toISOString(),end_time:new Date($("epg-end").value).toISOString()}});await load();say("EPG programme added.");}catch(e){say(e.message)}};
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-delete]");if(!b)return;if(!confirm("Delete this record?"))return;try{await request("/api/admin","DELETE",{table:b.dataset.table,id:b.dataset.delete});await load();say("Record deleted.");}catch(err){say(err.message)}});
+</script></body></html>
