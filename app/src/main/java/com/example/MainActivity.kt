@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
-        updateKeepScreenOn(false)
+        updateKeepScreenOn(isInSystemPipMode && playbackPlayer.isPlaying)
         super.onPause()
     }
 
