@@ -61,7 +61,7 @@ class PlaylistFetcher {
                         val enriched = raw.copy(
                             logoUrl = raw.logoUrl.ifBlank { meta?.logoUrl.orEmpty() },
                             groupTitle = if (raw.groupTitle.equals("Other", ignoreCase = true) && !meta?.category.isNullOrBlank()) {
-                                meta!!.category
+                                meta.category
                             } else {
                                 raw.groupTitle
                             }
