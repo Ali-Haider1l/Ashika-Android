@@ -95,7 +95,26 @@ class AshikaRepository(
             )
         )
         legacyAndPublicSources.forEach { dao.insertPlaylistIfMissing(it) }
-        return null
+
+        // Do not leave a fresh installation on an empty channel screen. Existing
+        // user channels are never cleared or replaced; only bootstrap a source
+        // when the local library is empty. Try the saved public/legacy playlists
+        // in order and stop at the first feed that returns playable M3U entries.
+        if (dao.getChannelsSnapshot().isNotEmpty()) return null
+
+        val failures = mutableListOf<String>()
+        for (source in legacyAndPublicSources) {
+            val result = loadPlaylistFromUrl(source.url)
+            if (result.isSuccess) return result
+            failures += "${source.title}: ${result.exceptionOrNull()?.message ?: "unavailable"}"
+        }
+
+        return Result.failure(
+            IllegalStateException(
+                "No starter playlist could be loaded. Your saved sources are still available in Playlists. " +
+                    failures.joinToString("; ")
+            )
+        )
     }
 
     suspend fun loadPlaylistFromUrl(url: String): Result<Int> {
