@@ -14,8 +14,13 @@
 }
 html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;overflow:hidden}
 button,input,textarea,select{font-family:inherit}
-button{cursor:pointer}
-.channel:focus,button:focus,input:focus,textarea:focus,select:focus{outline:3px solid var(--primary);outline-offset:2px}
+button{cursor:pointer;min-height:54px;min-width:54px;padding:10px 14px}
+input,textarea,select{min-height:54px}
+.menu-btn{min-width:54px;min-height:54px}
+aside button{min-height:54px;padding:12px 14px;margin:3px 0}
+.channel{min-height:160px}
+.channel:focus,button:focus,input:focus,textarea:focus,select:focus,.channel:focus-visible{outline:3px solid var(--primary);outline-offset:3px;box-shadow:0 0 0 5px rgba(182,156,255,.20);position:relative;z-index:2}
+button:focus-visible,.channel:focus-visible{transform:scale(1.025);transition:transform .12s ease,outline .12s ease}
 .header-actions{display:flex;align-items:center;gap:8px}
 #channelPreviewModal .modalbox{width:min(620px,100%)}
 #previewChannelDetails{white-space:pre-wrap;overflow-wrap:anywhere;max-height:48vh;overflow-y:auto;line-height:1.6}
@@ -1403,61 +1408,68 @@ function dismissSplash() {
 
 // LG webOS remotes report different key/keyCode values across TV models.
 // Normalize them and keep all interactive controls reachable with the D-pad.
+// TV-first remote controller layer: LG Magic Remote, standard IR remotes and keyboard emulation.
 document.addEventListener("keydown", e => {
  const code = e.which || e.keyCode || 0;
- const keyMap = {13:"Enter",23:"Select",66:"Select",461:"Back",37:"ArrowLeft",38:"ArrowUp",39:"ArrowRight",40:"ArrowDown"};
+ const keyMap = {13:"Enter",23:"Select",66:"Select",461:"Back",8:"Back",27:"Back",37:"ArrowLeft",38:"ArrowUp",39:"ArrowRight",40:"ArrowDown",403:"Red",404:"Green",405:"Yellow",406:"Blue",415:"Play",19:"Pause",413:"Stop",412:"Rewind",417:"FastForward",33:"ChannelUp",34:"ChannelDown"};
  const key = e.key && e.key !== "Unidentified" ? e.key : (keyMap[code] || "");
- const isControl = el => el && el.matches("button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), .channel");
- if (key === "Enter" || key === "Select" || key === "OK" || code === 13 || code === 23 || code === 66) {
-  let active = document.activeElement;
-  if (!isControl(active) || !active.getClientRects().length) {
-   const first = [...document.querySelectorAll("button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), .channel")]
-    .find(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && !el.closest("[hidden]"));
-   if (first) { first.focus(); active = first; }
-  }
-  if (isControl(active) && active.getClientRects().length) {
-   e.preventDefault();
-   e.stopPropagation();
-   active.click();
-   return;
-  }
- }
- if (key === "Escape" || key === "Back" || code === 461) {
-  const openModal = [...document.querySelectorAll(".modal")].find(m => getComputedStyle(m).display !== "none");
-  if (openModal) openModal.style.display = "none";
-  else if (document.body.classList.contains("ashika-mini-pip")) { document.body.classList.remove("ashika-mini-pip"); const mini=document.getElementById("miniPipBtn");if(mini)mini.textContent="MINI / PIP"; }
-  else if (document.getElementById("playerBox").style.display !== "none") stopPlayer();
-  else closeMenuMobile();
-  e.preventDefault();
+ const visible = el => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && !el.closest("[hidden]") && !el.disabled);
+ const selector = 'button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),.channel,[tabindex]:not([tabindex="-1"])';
+ const active = document.activeElement;
+ const editing = active && (active.matches("input,textarea,select") || active.isContentEditable);
+ if (editing && ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(key)) return;
+ if (key === "Enter" || key === "Select" || key === "OK") {
+  if (editing && (active.matches("input,textarea") || active.isContentEditable)) return;
+  let target = visible(active) && active.matches(selector) ? active : null;
+  if (!target) target = [...document.querySelectorAll(selector)].find(visible);
+  if (target) { e.preventDefault(); e.stopPropagation(); target.focus(); target.click(); }
   return;
  }
- if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(key) || [37,38,39,40].includes(code)) {
-  const direction = key || keyMap[code];
-  const active = document.activeElement;
-  if (active && (active.matches("input,textarea,select") || active.isContentEditable)) return;
-  const items = [...document.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), .channel')]
-   .filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && !el.closest("[hidden]"));
-  if (!items.length) return;
-  if (!items.includes(active)) {
-   items[0].focus();
-   items[0].scrollIntoView({block:"nearest",inline:"nearest"});
-   e.preventDefault();
-   return;
+ if (key === "Back" || key === "Escape") {
+  const modal = [...document.querySelectorAll(".modal")].reverse().find(el => getComputedStyle(el).display !== "none");
+  const panel = [...document.querySelectorAll(".featurePanel")].reverse().find(el => getComputedStyle(el).display !== "none");
+  if (modal) modal.style.display = "none";
+  else if (panel) { if (typeof ashikaCloseFeatures === "function") ashikaCloseFeatures(); else panel.style.display = "none"; }
+  else if (editing) active.blur();
+  else if (document.body.classList.contains("ashika-mini-pip")) {
+   document.body.classList.remove("ashika-mini-pip");
+   const mini=document.getElementById("miniPipBtn"); if(mini)mini.textContent="MINI / PIP";
   }
-  const a = active.getBoundingClientRect();
-  const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
-  const candidates = items.filter(el => el !== active).map(el => {
-   const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-   const dx = x - ax, dy = y - ay;
-   const primary = direction === "ArrowRight" ? dx : direction === "ArrowLeft" ? -dx : direction === "ArrowDown" ? dy : -dy;
-   const secondary = direction === "ArrowLeft" || direction === "ArrowRight" ? Math.abs(dy) : Math.abs(dx);
-   return {el,primary,score:primary + secondary * 1.65};
-  }).filter(x => x.primary > 2).sort((x,y) => x.score-y.score);
-  if (candidates.length) {
-   candidates[0].el.focus();
-   candidates[0].el.scrollIntoView({block:"nearest",inline:"nearest"});
-   e.preventDefault();
-  }
+  else if (document.getElementById("playerBox").style.display !== "none") stopPlayer();
+  else closeMenuMobile();
+  e.preventDefault(); e.stopPropagation(); return;
+ }
+ if (key === "Play" || key === "Pause") {
+  const video=document.getElementById("player");
+  if(video){ if(video.paused) video.play().catch(()=>{}); else video.pause(); }
+  e.preventDefault(); return;
+ }
+ if (key === "Stop") { if(document.getElementById("playerBox").style.display !== "none") stopPlayer(); e.preventDefault(); return; }
+ if (key === "ChannelUp") { changeChannel(1); e.preventDefault(); return; }
+ if (key === "ChannelDown") { changeChannel(-1); e.preventDefault(); return; }
+ if (key === "Red") { toggleMenu(); e.preventDefault(); return; }
+ if (key === "Green") { showPage("favorites"); e.preventDefault(); return; }
+ if (key === "Yellow") { ashikaOpenFeature("epgPanel"); e.preventDefault(); return; }
+ if (key === "Blue") { ashikaOpenFeature("sportsPanel"); e.preventDefault(); return; }
+ if (key === "Rewind" || key === "FastForward") {
+  const video=document.getElementById("player");
+  if(video && Number.isFinite(video.currentTime)) video.currentTime=Math.max(0,video.currentTime+(key==="Rewind"?-10:10));
+  e.preventDefault(); return;
+ }
+ if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(key)) {
+  const items=[...document.querySelectorAll(selector)].filter(visible);
+  if(!items.length)return;
+  const current=items.includes(active)?active:null;
+  if(!current){const first=items.find(el=>el.matches(".menu-btn"))||items[0];first.focus();first.scrollIntoView({block:"nearest",inline:"nearest"});e.preventDefault();return;}
+  const a=current.getBoundingClientRect(), ax=a.left+a.width/2, ay=a.top+a.height/2;
+  const candidates=items.filter(el=>el!==current).map(el=>{
+   const r=el.getBoundingClientRect(),dx=r.left+r.width/2-ax,dy=r.top+r.height/2-ay;
+   const primary=key==="ArrowRight"?dx:key==="ArrowLeft"?-dx:key==="ArrowDown"?dy:-dy;
+   const secondary=(key==="ArrowLeft"||key==="ArrowRight")?Math.abs(dy):Math.abs(dx);
+   const sameRowOrColumn=secondary < (key==="ArrowLeft"||key==="ArrowRight"?Math.max(32,a.height):Math.max(32,a.width));
+   return {el,primary,score:primary+(sameRowOrColumn?secondary*1.15:secondary*2.1)};
+  }).filter(x=>x.primary>2).sort((x,y)=>x.score-y.score);
+  if(candidates.length){const next=candidates[0].el;next.focus();next.scrollIntoView({block:"nearest",inline:"nearest"});e.preventDefault();}
  }
 }, true);
 
