@@ -54,7 +54,7 @@ jobs:
       - name: Run Android lint
         run: gradle --no-daemon lintDebug
 
-      - name: Build Play Store App Bundle (unsigned until owner key is configured)
+      - name: Build QA-only App Bundle (debug certificate; not Play upload-ready)
         run: gradle --no-daemon bundleRelease
 
       - name: Build installable QA release APK
