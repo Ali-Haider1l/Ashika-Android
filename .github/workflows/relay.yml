@@ -11,11 +11,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Configure Git for SHA-256 repository
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out source
+        uses: actions/checkout@v7
         with:
-          # Test the actual PR head; GitHub's synthetic merge ref can be unavailable
-          # for this SHA-256-format repository during PR event synchronization.
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          ref: ${{ github.head_ref || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
