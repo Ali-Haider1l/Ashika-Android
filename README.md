@@ -1,8 +1,17 @@
 # Ashika TV for Android TV
 
+**Current development version: 2.0.0**
+
 Ashika TV is an Android TV-style IPTV player project for Android TV devices and HDMI streaming boxes connected to televisions, including LG webOS televisions used as an external display.
 
 > **Important:** An Android APK cannot be installed directly on an LG webOS television. LG webOS requires a webOS application package (.ipk). This Android project is intended to run on a separate Android TV / Google TV device connected to the LG TV by HDMI. See [LG's explanation](https://www.lg.com/ca_en/support/product-support/troubleshoot/help-library/cs-CT52001643-20153621642276LST/).
+
+## Version 2.0.0 updates
+
+- Fixed the player view sizing so the video surface fills the main viewing pane.
+- Improved the television interface spacing and live-channel labels.
+- Improved playlist request handling with redirect support and clearer HTTP error reporting.
+- Updated the app version metadata to 2.0.0.
 
 ## Current implementation
 
