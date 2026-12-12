@@ -20,6 +20,9 @@ android {
 
   buildTypes {
     release {
+      // QA-only signing: allows testers to install the optimized release variant.
+      // Replace with the owner's private Play/App signing key before public distribution.
+      signingConfig = signingConfigs.getByName("debug")
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
