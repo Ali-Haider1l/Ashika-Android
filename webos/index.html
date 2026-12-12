@@ -150,7 +150,7 @@ body.ashika-mini-pip #playerBox{position:fixed!important;right:14px;bottom:14px;
   <div class="logo">ASHIKA TV</div>
   <span class="live">● LIVE</span>
  </div>
- <div class="header-actions"><button class="profile-pill" id="languageBtn" onclick="openLanguagePicker()">বাংলা / EN</button><button class="profile-pill" id="headerProfileBtn" onclick="ashikaOpenFeature('familyPanel')">👤 Default</button></div>
+ <div class="header-actions"><button class="profile-pill" id="languageBtn" onclick="openLanguagePicker()">বাংলা / EN</button><button class="profile-pill" id="headerProfileBtn" onclick="ashikaOpenFeature('familyPanel')">👤 Default</button><button class="profile-pill" id="ashikaUpdateBtn" onclick="ashikaCheckUpdate(true)">↻ Check Updates</button></div>
 </header>
 
 <div class="layout">
@@ -493,6 +493,8 @@ let editingChannelUrl = null;
 let category = "All";
 let page = "all";
 let hlsInstance = null;
+let playbackRetryCount = 0;
+let playbackRetryTimer = null;
 const storedEpg = ashikaReadJson("ashika_epg_data", []);
 let epgData = Array.isArray(storedEpg) ? storedEpg : [];
 const storedEpgNames = ashikaReadJson("ashika_epg_channels", {});
@@ -755,7 +757,28 @@ function ashikaBuildRelayUrl(sourceUrl,headers){
  }catch(_){return "";}
 }
 
-function playChannel(c) {
+function ashikaSchedulePlaybackRetry(channel, reason) {
+ if (playbackRetryTimer || currentChannelUrl !== channel.url) return;
+ if (playbackRetryCount >= 2) {
+  lastPlaybackError = reason + " • Retry limit reached";
+  document.getElementById("healthResult").textContent = lastPlaybackError + ". Check the stream URL, provider and network.";
+  return;
+ }
+ playbackRetryCount += 1;
+ const attempt = playbackRetryCount;
+ lastPlaybackError = reason + " • reconnecting " + attempt + "/2";
+ document.getElementById("playingName").textContent = channel.name + " • Reconnecting " + attempt + "/2";
+ playbackRetryTimer = setTimeout(function () {
+  playbackRetryTimer = null;
+  if (currentChannelUrl === channel.url) playChannel(channel, true);
+ }, 900 * attempt);
+}
+function playChannel(c, isRetry) {
+ if (!isRetry) {
+  playbackRetryCount = 0;
+  if (playbackRetryTimer) clearTimeout(playbackRetryTimer);
+  playbackRetryTimer = null;
+ }
  commitWatchTime();
  const video = document.getElementById("player");
  currentChannelUrl = c.url;
@@ -770,14 +793,15 @@ function playChannel(c) {
  const playbackHeaders=relayedUrl?{}:headers;
  const hasHeaders=Object.keys(playbackHeaders).length>0;
  lastPlaybackError="";
- video.onerror=()=>{const code=video.error?video.error.code:0;lastPlaybackError="HTMLMediaError "+code;document.getElementById("playingName").textContent=c.name+" • Playback error "+code;document.getElementById("healthResult").textContent="Playback error "+code+". Check stream URL, codec, relay allowlist/key, network and provider availability.";};
+ video.onerror=()=>{const code=video.error?video.error.code:0;lastPlaybackError="HTMLMediaError "+code;document.getElementById("playingName").textContent=c.name+" • Playback error "+code;document.getElementById("healthResult").textContent="Playback error "+code+". Checking connection and retrying if the failure is temporary.";ashikaSchedulePlaybackRetry(c,"HTMLMediaError "+code);};
+ video.onplaying=()=>{playbackRetryCount=0;lastPlaybackError="";};
  video.onloadedmetadata=ashikaRefreshTracks;
  const isHls=/\.m3u8(\?|$)/i.test(c.url);
  const nativeHls=isHls&&!hasHeaders&&video.canPlayType("application/vnd.apple.mpegurl")!=="";
  if(nativeHls){video.src=playbackUrl;video.play().catch(e=>{lastPlaybackError=e.message||"Playback rejected";});}
  else if(isHls&&window.Hls&&Hls.isSupported()){
   hlsInstance=new Hls({enableWorker:false,lowLatencyMode:false,backBufferLength:30,xhrSetup:(xhr)=>{Object.keys(playbackHeaders).forEach(k=>{try{xhr.setRequestHeader(k,String(playbackHeaders[k]));}catch(_){}});}});
-  hlsInstance.on(Hls.Events.ERROR,(_event,data)=>{if(data&&data.fatal){lastPlaybackError="HLS "+data.details;document.getElementById("playingName").textContent=c.name+" • HLS "+data.details;if(data.type===Hls.ErrorTypes.NETWORK_ERROR)hlsInstance.startLoad();else if(data.type===Hls.ErrorTypes.MEDIA_ERROR)hlsInstance.recoverMediaError();else{hlsInstance.destroy();hlsInstance=null;}}});
+  hlsInstance.on(Hls.Events.ERROR,(_event,data)=>{if(data&&data.fatal){lastPlaybackError="HLS "+data.details;document.getElementById("playingName").textContent=c.name+" • HLS "+data.details;if(data.type===Hls.ErrorTypes.NETWORK_ERROR||data.type===Hls.ErrorTypes.MEDIA_ERROR){ashikaSchedulePlaybackRetry(c,"HLS "+data.details);}else{hlsInstance.destroy();hlsInstance=null;}}});
   hlsInstance.on(Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>{}));
   hlsInstance.on(Hls.Events.SUBTITLE_TRACKS_UPDATED,ashikaRefreshTracks);
   hlsInstance.on(Hls.Events.AUDIO_TRACKS_UPDATED,ashikaRefreshTracks);
@@ -812,6 +836,9 @@ function toggleChannelList() {
  document.getElementById("playerLayout").classList.toggle("channels-hidden");
 }
 function stopPlayer() {
+ if (playbackRetryTimer) clearTimeout(playbackRetryTimer);
+ playbackRetryTimer = null;
+ playbackRetryCount = 0;
  document.body.classList.remove("ashika-mini-pip");
  const mini=document.getElementById("miniPipBtn");if(mini)mini.textContent="MINI / PIP";
  commitWatchTime();
@@ -1417,8 +1444,60 @@ function ashikaRenderEpg(){
 }
 function ashikaClearEpg(){epgData=[];epgChannelNames={};localStorage.removeItem("ashika_epg_data");localStorage.removeItem("ashika_epg_channels");ashikaRenderEpg();}
 
+
+var ASHIKA_WEBOS_VERSION = "9.7.0";
+var ashikaLatestWebosUpdate = null;
+function ashikaCompareVersions(a,b) {
+ var x=String(a||"0").split(/[.+-]/), y=String(b||"0").split(/[.+-]/);
+ for(var i=0;i<Math.max(x.length,y.length);i++){var n=parseInt(x[i]||"0",10)||0,m=parseInt(y[i]||"0",10)||0;if(n!==m)return n>m?1:-1;}
+ return 0;
+}
+function ashikaCheckUpdate(showMessage) {
+ var button=document.getElementById("ashikaUpdateBtn");
+ if(!button)return;
+ button.disabled=true;button.textContent="Checking…";
+ var xhr=new XMLHttpRequest();
+ xhr.open("GET","https://api.github.com/repos/Ali-Haider1l/Ashika-Android/releases?per_page=30",true);
+ xhr.setRequestHeader("Accept","application/vnd.github+json");
+ xhr.onreadystatechange=function(){
+  if(xhr.readyState!==4)return;
+  button.disabled=false;
+  if(xhr.status<200||xhr.status>=300){
+   button.textContent="Check Updates";
+   if(showMessage)alert("Could not check Ashika TV updates. Check your internet connection and try again.");
+   return;
+  }
+  try{
+   var releases=JSON.parse(xhr.responseText),best=null;
+   for(var i=0;i<releases.length;i++){
+    var item=releases[i],tag=String(item.tag_name||"");
+    if(item.draft||item.prerelease||tag.indexOf("webos-v")!==0)continue;
+    var version=tag.substring(7),assets=item.assets||[],ipk="";
+    for(var j=0;j<assets.length;j++){
+     var name=String(assets[j].name||"").toLowerCase();
+     if(name.slice(-4)===".ipk"&&assets[j].browser_download_url){ipk=assets[j].browser_download_url;break;}
+    }
+    if(ipk&&(!best||ashikaCompareVersions(version,best.version)>0))best={version:version,url:ipk,page:item.html_url};
+   }
+   ashikaLatestWebosUpdate=best&&ashikaCompareVersions(best.version,ASHIKA_WEBOS_VERSION)>0?best:null;
+   if(ashikaLatestWebosUpdate){
+    button.textContent="Update "+ashikaLatestWebosUpdate.version;
+    button.onclick=function(){window.open(ashikaLatestWebosUpdate.url,"_blank");};
+    if(showMessage)alert("Ashika TV "+ashikaLatestWebosUpdate.version+" is available. The IPK will download. webOS requires the normal Developer Mode or LG Store installation process; apps cannot silently self-install IPK updates.");
+   }else{
+    button.textContent="Up to date";
+    button.onclick=function(){ashikaCheckUpdate(true);};
+    if(showMessage)alert("Ashika TV is up to date.");
+   }
+  }catch(e){
+   button.textContent="Check Updates";
+   if(showMessage)alert("Could not read the update information. Please try again later.");
+  }
+ };
+ xhr.send(null);
+}
 function openToffee() { window.open("https://toffeelive.com", "_blank", "noopener"); }
-function showAbout() { alert("Ashika Live TV v9.5.2\nFree and authorized M3U / HLS streams only."); }
+function showAbout() { alert("Ashika TV v9.7.0\nFree and authorized M3U / HLS streams only."); }
 function dismissSplash() {
  const s = document.getElementById("ashikaSplash");
  if (s) { s.style.opacity = "0"; setTimeout(() => s.remove(), 400); }
@@ -1537,6 +1616,7 @@ window.addEventListener("error", event => {
 });
 window.addEventListener("load", () => { setAppLanguage(ashikaLanguage); setTimeout(dismissSplash, 500); setTimeout(async () => { await ashikaRestoreInternalChannels(); const startupUrls = [...new Set([DEFAULT_PLAYLIST, ...savedPlaylists])]; for (const playlistUrl of startupUrls) { await loadPlaylist(playlistUrl); } }, 300); });
 window.addEventListener("beforeunload", () => { commitWatchTime(); persistProfiles(); });
+window.addEventListener("load", function(){ setTimeout(function(){ ashikaCheckUpdate(false); }, 1500); });
 </script>
 </body>
 </html>

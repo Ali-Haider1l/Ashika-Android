@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.SportsSoccer
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -101,6 +102,7 @@ import com.example.ui.screens.EpgScreen
 import com.example.ui.screens.FavoritesScreen
 import com.example.ui.screens.MoreMenuScreen
 import com.example.ui.screens.PlaylistsScreen
+import com.example.ui.screens.SportsHubScreen
 import com.example.ui.theme.LiveCrimson
 import com.example.ui.theme.ToffeeMagenta
 import com.example.ui.theme.ToffeeViolet
@@ -111,6 +113,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 const val ROUTE_CHANNELS = "channels"
+const val ROUTE_SPORTS = "sports"
 const val ROUTE_EPG = "epg"
 const val ROUTE_FAVORITES = "favorites"
 const val ROUTE_PLAYLISTS = "playlists"
@@ -123,6 +126,7 @@ private data class NavDestination(
 
 private val TopDestinations = listOf(
     NavDestination(ROUTE_CHANNELS, Icons.Rounded.Home),
+    NavDestination(ROUTE_SPORTS, Icons.Rounded.SportsSoccer),
     NavDestination(ROUTE_EPG, Icons.Rounded.CalendarMonth),
     NavDestination(ROUTE_FAVORITES, Icons.Rounded.Star),
     NavDestination(ROUTE_PLAYLISTS, Icons.Rounded.PlaylistPlay),
@@ -131,6 +135,7 @@ private val TopDestinations = listOf(
 
 private fun destinationLabel(route: String, appLanguage: AppLanguage): String = when (route) {
     ROUTE_CHANNELS -> ToffeeStrings.navHome(appLanguage)
+    ROUTE_SPORTS -> "Sports"
     ROUTE_EPG -> ToffeeStrings.navGuide(appLanguage)
     ROUTE_FAVORITES -> ToffeeStrings.navFavorites(appLanguage)
     ROUTE_PLAYLISTS -> ToffeeStrings.navPlaylists(appLanguage)
@@ -761,6 +766,12 @@ private fun AshikaNavHost(
                 onOpenEpg = onOpenEpg
             )
         }
+        composable(ROUTE_SPORTS) {
+            SportsHubScreen(
+                uiState = uiState,
+                onPlayChannel = viewModel::playChannel
+            )
+        }
         composable(ROUTE_EPG) {
             EpgScreen(
                 uiState = uiState,
@@ -783,7 +794,6 @@ private fun AshikaNavHost(
         composable(ROUTE_PLAYLISTS) {
             PlaylistsScreen(
                 uiState = uiState,
-                onSyncToffeeAndBd = viewModel::syncToffeeAndAllChannels,
                 onLoadPlaylistUrl = viewModel::loadPlaylistUrl,
                 onImportLocalFile = onImportLocalM3u,
                 onLoadEpgUrl = viewModel::loadEpgUrl,

@@ -64,69 +64,38 @@ class AshikaRepository(
     suspend fun ensureInitialized(): Result<Int>? {
         dao.insertProfile(FamilyProfileEntity(PreferencesManager.DEFAULT_PROFILE))
 
-        // Seed built-in Indian channels without overwriting existing user channels.
-        val builtInIndianChannels = listOf(
-            Triple("Kolkata TV", "India News", "https://d35j504z0x2vu2.cloudfront.net/v1/master/0bc8e8376bd8417a1b6761138aa41c26c7309312/kolkata-tv/index.m3u8"),
-            Triple("Zee Bangla HD", "India Entertainment", "https://d1rc86nwwc9fag.cloudfront.net/260723/smil:zeebangla.smil/chunklist_b2628000.m3u8"),
-            Triple("Zee Bangla HD (IPTV)", "India Entertainment", "http://103.161.153.165:8000/play/zeebnhd/index.m3u8"),
-            Triple("Zee Bangla (Playyono)", "India Entertainment", "https://playyonogames.in/z5/stream.m3u8?id=0-9-zeebangla")
-        )
-        val existingChannelUrls = dao.getChannelsSnapshot().map { it.url.lowercase() }.toSet()
-        builtInIndianChannels.filterNot { it.third.lowercase() in existingChannelUrls }.forEach { (name, group, url) ->
-            dao.upsertChannel(
-                ChannelEntity(
-                    url = url,
-                    name = name,
-                    groupTitle = group,
-                    source = "built-in"
-                )
+        // Restore the playlist indexes already used by the owner's Ashika
+        // Android/webOS repositories. These are saved as optional sources only:
+        // the app never overwrites channels or silently treats a feed as verified.
+        // Users can refresh/remove each source from the Playlists screen.
+        val legacyAndPublicSources = listOf(
+            PlaylistEntity(
+                url = "https://raw.githubusercontent.com/Shadmanislam/bdiptv/master/BD%20IPTV.m3u",
+                title = "Bangladesh IPTV (legacy Ashika source)"
+            ),
+            PlaylistEntity(
+                url = "https://raw.githubusercontent.com/ahan443/FreeHunter/refs/heads/main/HDTV.m3u",
+                title = "FreeHunter HDTV (legacy Ashika source)"
+            ),
+            PlaylistEntity(
+                url = "https://raw.githubusercontent.com/srhady/toffee-bd/refs/heads/main/toffee_playlist.m3u",
+                title = "Toffee BD (community playlist)"
+            ),
+            PlaylistEntity(
+                url = "https://github.com/abusaeeidx/Mrgify-BDIX-IPTV/raw/main/playlist.m3u",
+                title = "BDIX & BD Live TV (Mrgify)"
+            ),
+            PlaylistEntity(
+                url = "https://iptv-org.github.io/iptv/countries/bd.m3u",
+                title = "Bangladesh Free-to-Air (iptv-org)"
+            ),
+            PlaylistEntity(
+                url = "https://iptv-org.github.io/iptv/languages/ben.m3u",
+                title = "Bengali TV Channels (iptv-org)"
             )
-        }
-
-        if (!prefs.hasSeededDefaultPlaylist()) {
-            prefs.markDefaultPlaylistSeeded()
-            return syncToffeeAndAllChannels()
-        }
-        val existingPlaylists = dao.getPlaylistsSnapshot()
-        if (existingPlaylists.none { it.url.equals(FREEHUNTER_HDTV_URL, ignoreCase = true) }) {
-            return loadPlaylistFromUrl(FREEHUNTER_HDTV_URL)
-        }
+        )
+        legacyAndPublicSources.forEach { dao.insertPlaylistIfMissing(it) }
         return null
-    }
-
-    suspend fun syncToffeeAndAllChannels(): Result<Int> {
-        val result = fetcher.fetchToffeeAndBdBundle(BD_AND_TOFFEE_FEEDS)
-        return result.map { bundle ->
-            dao.upsertChannels(bundle.channels)
-            dao.syncChannelFavoriteFlagsForProfile(prefs.activeProfileFlow.first())
-
-            val now = System.currentTimeMillis()
-            if (bundle.toffeeExtractedCount > 0) {
-                dao.upsertPlaylist(
-                    PlaylistEntity(
-                        url = TOFFEE_SITE_URL,
-                        title = "Toffee Live (toffeelive.com)",
-                        channelCount = bundle.toffeeExtractedCount,
-                        lastRefreshedAt = now
-                    )
-                )
-            }
-            bundle.sourceCounts.forEach { (feedUrl, count) ->
-                val title = friendlyPlaylistTitle(feedUrl)
-                dao.upsertPlaylist(
-                    PlaylistEntity(
-                        url = feedUrl,
-                        title = title,
-                        channelCount = count,
-                        lastRefreshedAt = now
-                    )
-                )
-            }
-            if (bundle.epgUrls.isNotEmpty() && prefs.epgUrlFlow.first().isBlank()) {
-                loadEpgFromUrl(bundle.epgUrls.first())
-            }
-            bundle.channels.size
-        }
     }
 
     suspend fun loadPlaylistFromUrl(url: String): Result<Int> {
@@ -414,17 +383,5 @@ class AshikaRepository(
         }
     }
 
-    companion object {
-        const val TOFFEE_SITE_URL = "https://toffeelive.com/bn/live-tv"
-        const val FREEHUNTER_HDTV_URL =
-            "https://raw.githubusercontent.com/ahan443/FreeHunter/refs/heads/main/HDTV.m3u"
-        const val DEFAULT_PLAYLIST_URL =
-            "https://github.com/abusaeeidx/Mrgify-BDIX-IPTV/raw/main/playlist.m3u"
-        val BD_AND_TOFFEE_FEEDS = listOf(
-            FREEHUNTER_HDTV_URL,
-            DEFAULT_PLAYLIST_URL,
-            "https://iptv-org.github.io/iptv/countries/bd.m3u",
-            "https://iptv-org.github.io/iptv/languages/ben.m3u"
-        )
-    }
+
 }

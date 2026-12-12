@@ -1,12 +1,13 @@
 # Ashika TV — Android TV + LG webOS
 
-**Unified development line: 3.0.0**
+**Android app version: 3.4.0**  
+**LG webOS IPK version: 9.6.0**
 
 The native Android app and LG webOS app are maintained together but built separately: Android APKs do not run on LG webOS.
 
 ## Android TV edition
 
-The native Jetpack Compose app includes channel browsing, M3U/M3U8 playlist import, search/categories/favourites/recent channels, XMLTV EPG, Media3 playback, fullscreen, track selection, picture-in-picture, profiles, admin tools, QR/LAN utilities, diagnostics and TV/D-pad presentation.
+The native Jetpack Compose app includes channel browsing, user-supplied M3U/M3U8 playlist import, Sports Hub, search/categories/favourites/recent channels, XMLTV EPG, Media3 playback with bounded network reconnect attempts and a foreground MediaSessionService, fullscreen, track selection, picture-in-picture, profiles, admin tools, QR/LAN utilities, diagnostics and TV/D-pad presentation. Ashika does not bundle third-party channel feeds or scrape provider pages for stream URLs.
 
 The app opens directly in local Guest mode. Firebase sign-in and Google sign-in screens are not part of the active startup experience. Legacy cloud-sync source remains in the repository and must not be represented as an enabled end-user account feature.
 
@@ -16,7 +17,8 @@ The webos folder contains the LG webOS app. It includes live channel browsing, p
 
 ## Builds and downloads
 
-- Android debug APK: GitHub Actions builds the APK and publishes a versioned sideload release. It is debug-key signed and is **not** a Google Play upload bundle.
+- Android debug APK: GitHub Actions builds the APK for sideload testing. It is debug-key signed and is **not** a Google Play upload bundle.
+- Android release AAB: CI builds an unsigned App Bundle to validate Play packaging. It becomes upload-ready only after configuring the owner's private Play upload key through protected GitHub Actions secrets; never commit signing keys.
 - LG webOS IPK: GitHub Actions packages the IPK and publishes the versioned webOS release. Install through LG Developer Mode for testing.
 - Releases: https://github.com/Ali-Haider1l/Ashika-Android/releases
 - Workflows: https://github.com/Ali-Haider1l/Ashika-Android/actions

@@ -1,0 +1,24 @@
+name: Test Ashika backend
+on:
+  push:
+    branches: ["main", "upgrade/quality-foundation-v3.1.0"]
+    paths: ["relay/**", "backend/**", ".github/workflows/relay.yml"]
+  pull_request:
+    branches: ["main"]
+    paths: ["relay/**", "backend/**", ".github/workflows/relay.yml"]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git for SHA-256 repository
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm test
+        working-directory: relay

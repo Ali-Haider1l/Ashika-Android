@@ -22,7 +22,6 @@ class PreferencesManager(private val context: Context) {
         val ACTIVE_PROFILE = stringPreferencesKey("active_profile")
         val ADMIN_PIN_HASH = stringPreferencesKey("admin_pin_hash")
         val LAN_SYNC_URL = stringPreferencesKey("lan_sync_url")
-        val HAS_SEEDED_DEFAULT = booleanPreferencesKey("has_seeded_default")
         val EPG_URL = stringPreferencesKey("epg_url")
         val EPG_LAST_UPDATED = longPreferencesKey("epg_last_updated")
         val IS_BANGLA_MODE = booleanPreferencesKey("is_bangla_mode")
@@ -89,16 +88,6 @@ class PreferencesManager(private val context: Context) {
         context.dataStore.edit { prefs ->
             prefs[Keys.APP_LANGUAGE] = language.code
             prefs[Keys.IS_BANGLA_MODE] = (language == AppLanguage.BANGLA)
-        }
-    }
-
-    suspend fun hasSeededDefaultPlaylist(): Boolean {
-        return context.dataStore.data.first()[Keys.HAS_SEEDED_DEFAULT] ?: false
-    }
-
-    suspend fun markDefaultPlaylistSeeded() {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.HAS_SEEDED_DEFAULT] = true
         }
     }
 

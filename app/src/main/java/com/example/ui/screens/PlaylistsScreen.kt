@@ -20,11 +20,9 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FileOpen
-import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,21 +39,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.data.repository.AshikaRepository
 import com.example.ui.AshikaUiState
-import com.example.ui.theme.ToffeeMagenta
-import com.example.ui.util.ToffeeStrings
 
 @Composable
 fun PlaylistsScreen(
     uiState: AshikaUiState,
-    onSyncToffeeAndBd: () -> Unit,
     onLoadPlaylistUrl: (String) -> Unit,
     onImportLocalFile: (Uri) -> Unit,
     onLoadEpgUrl: (String) -> Unit,
@@ -66,8 +59,7 @@ fun PlaylistsScreen(
 ) {
     val clipboardManager = LocalClipboardManager.current
     val isBn = uiState.isBanglaMode
-    val lang = uiState.appLanguage
-    var playlistUrlInput by remember { mutableStateOf(AshikaRepository.DEFAULT_PLAYLIST_URL) }
+    var playlistUrlInput by remember { mutableStateOf("") }
     var epgUrlInput by remember(uiState.epgUrl) { mutableStateOf(uiState.epgUrl) }
     var lanUrlInput by remember(uiState.lanSyncUrl) {
         mutableStateOf(uiState.lanSyncUrl.ifEmpty { "http://192.168.0.103:8080/api/channels" })
@@ -108,42 +100,19 @@ fun PlaylistsScreen(
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Rounded.LiveTv,
-                            contentDescription = null,
-                            tint = ToffeeMagenta,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = ToffeeStrings.toffeeSyncTitle(lang),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
                     Text(
-                        text = ToffeeStrings.toffeeSyncSub(lang),
+                        text = if (isBn) "আপনার অনুমোদিত প্লেলিস্ট যোগ করুন" else "Add your authorized playlists",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (isBn) "Ashika কোনো চ্যানেল বা পেইড স্ট্রিম বান্ডেল করে না। আপনার নিজের বা ব্যবহারের অনুমতি আছে এমন M3U/M3U8 উৎস যোগ করুন।"
+                        else "Ashika does not bundle channels or paid streams. Add M3U/M3U8 sources you own or are authorized to use.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Button(
-                        onClick = onSyncToffeeAndBd,
-                        enabled = !uiState.isBusy,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ToffeeMagenta,
-                            contentColor = Color.White
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("sync_toffee_bd_button")
-                    ) {
-                        Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(ToffeeStrings.toffeeSyncButton(lang))
-                    }
                 }
             }
         }
@@ -159,12 +128,12 @@ fun PlaylistsScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = if (isBn) "M3U / Toffee JSON প্লেলিস্ট URL লোড করুন" else "Load M3U / Toffee JSON Playlist URL",
+                        text = if (isBn) "M3U / M3U8 প্লেলিস্ট URL লোড করুন" else "Load M3U / M3U8 Playlist URL",
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = if (isBn) "M3U, M3U8, বা Toffee JSON প্লেলিস্ট লিংক দিন (কুকি/হেডার সহ সমর্থিত)।"
-                        else "Enter an M3U, M3U8, or Toffee JSON playlist URL (supports #EXTHTTP and Cookie/User-Agent headers).",
+                        text = if (isBn) "আপনার অনুমোদিত M3U বা M3U8 প্লেলিস্ট লিংক দিন।"
+                        else "Enter an M3U or M3U8 playlist URL supplied by your provider.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

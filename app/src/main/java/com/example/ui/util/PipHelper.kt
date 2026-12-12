@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.os.Build
 import android.util.Rational
 import androidx.activity.ComponentActivity
+import androidx.annotation.RequiresApi
 
 object PipHelper {
 
@@ -38,15 +39,14 @@ object PipHelper {
         aspectRatio: Rational,
         sourceRectHint: Rect?
     ) {
-        if (!isSystemPipSupported(activity)) return
-        runCatching {
-            val params = buildParams(
-                shouldAutoEnter = shouldAutoEnter,
-                aspectRatio = aspectRatio,
-                sourceRectHint = sourceRectHint
-            )
-            activity.setPictureInPictureParams(params)
-        }
+        // PiP params APIs were introduced in Android 8.0 (API 26).
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !isSystemPipSupported(activity)) return
+        updateSystemPipParamsApi26(
+            activity = activity,
+            shouldAutoEnter = shouldAutoEnter,
+            aspectRatio = aspectRatio,
+            sourceRectHint = sourceRectHint
+        )
     }
 
     fun enterSystemPip(
@@ -54,17 +54,37 @@ object PipHelper {
         aspectRatio: Rational,
         sourceRectHint: Rect?
     ): Boolean {
-        if (!isSystemPipSupported(activity)) return false
-        return runCatching {
-            val params = buildParams(
-                shouldAutoEnter = true,
-                aspectRatio = aspectRatio,
-                sourceRectHint = sourceRectHint
-            )
-            activity.enterPictureInPictureMode(params)
-        }.getOrDefault(false)
+        // Keep API 24–25 devices on the normal fullscreen playback path.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !isSystemPipSupported(activity)) return false
+        return enterSystemPipApi26(activity, aspectRatio, sourceRectHint)
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun updateSystemPipParamsApi26(
+        activity: ComponentActivity,
+        shouldAutoEnter: Boolean,
+        aspectRatio: Rational,
+        sourceRectHint: Rect?
+    ) {
+        runCatching {
+            activity.setPictureInPictureParams(
+                buildParams(shouldAutoEnter, aspectRatio, sourceRectHint)
+            )
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private fun enterSystemPipApi26(
+        activity: ComponentActivity,
+        aspectRatio: Rational,
+        sourceRectHint: Rect?
+    ): Boolean = runCatching {
+        activity.enterPictureInPictureMode(
+            buildParams(shouldAutoEnter = true, aspectRatio, sourceRectHint)
+        )
+    }.getOrDefault(false)
+
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun buildParams(
         shouldAutoEnter: Boolean,
         aspectRatio: Rational,

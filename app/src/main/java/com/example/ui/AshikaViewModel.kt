@@ -2,6 +2,7 @@ package com.example.ui
 
 import android.content.ContentResolver
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
@@ -11,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -22,6 +24,9 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaLoadData
 import com.example.data.local.PreferencesManager
+import com.example.data.epg.EpgChannelMatcher
+import com.example.media.AshikaPlaybackEngine
+import com.example.media.AshikaPlaybackService
 import com.example.data.model.AppLanguage
 import com.example.data.model.ChannelEntity
 import com.example.data.model.ChannelEpgStatus
@@ -143,7 +148,7 @@ class AshikaViewModel(
     val userEmail: String = ""
 ) : ViewModel() {
 
-    val exoPlayer: ExoPlayer = ExoPlayer.Builder(appContext).build()
+    val exoPlayer: ExoPlayer = AshikaPlaybackEngine.getPlayer(appContext)
 
     private val controls = MutableStateFlow(LocalControlsState())
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -158,6 +163,8 @@ class AshikaViewModel(
     private var videoFrameRateFps = 0f
     private var videoCodecLabel = ""
     private var totalDroppedFrames = 0
+    private var playbackRetryCount = 0
+    private var playbackGeneration = 0L
 
     private val analyticsListener = object : AnalyticsListener {
         override fun onBandwidthEstimate(
@@ -226,6 +233,7 @@ class AshikaViewModel(
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) playbackRetryCount = 0
             controls.update { it.copy(isPlaying = isPlaying) }
             refreshStreamHealth()
         }
@@ -270,7 +278,18 @@ class AshikaViewModel(
                     )
                 )
             }
-            emitMessage("Playback error: ${error.errorCodeName}")
+            emitMessage("Playback error: " + error.errorCodeName)
+            val retryableNetworkError = error.errorCodeName.contains("IO_NETWORK_CONNECTION") || error.errorCodeName.contains("IO_UNSPECIFIED")
+            if (current != null && retryableNetworkError && playbackRetryCount < 2) {
+                playbackRetryCount += 1
+                val retryNumber = playbackRetryCount
+                val generation = playbackGeneration
+                emitMessage("Network interrupted. Reconnecting (" + retryNumber + "/2)…")
+                viewModelScope.launch {
+                    delay(1_000L * retryNumber)
+                    if (playbackGeneration == generation && controls.value.currentChannel?.url == current.url && !exoPlayer.isPlaying) prepareAndPlay(current)
+                }
+            }
         }
     }
 
@@ -450,6 +469,8 @@ class AshikaViewModel(
     )
 
     init {
+        // The service owns the shared player lifecycle so playback survives Activity/ViewModel recreation.
+        appContext.startService(Intent(appContext, AshikaPlaybackService::class.java))
         exoPlayer.addListener(playerListener)
         exoPlayer.addAnalyticsListener(analyticsListener)
         viewModelScope.launch {
@@ -505,6 +526,12 @@ class AshikaViewModel(
 
     @OptIn(UnstableApi::class)
     fun playChannel(channel: ChannelEntity) {
+        playbackGeneration += 1
+        playbackRetryCount = 0
+        prepareAndPlay(channel)
+    }
+
+    private fun prepareAndPlay(channel: ChannelEntity) {
         videoWidth = 0
         videoHeight = 0
         measuredBitrateEstimateBps = 0L
@@ -532,6 +559,15 @@ class AshikaViewModel(
                 )
             )
         }
+        val mediaItem = MediaItem.Builder()
+            .setUri(channel.url)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(channel.name)
+                    .setArtist(channel.groupTitle)
+                    .build()
+            )
+            .build()
         val headers = M3uParser.parseHeadersMap(channel.headersJson)
         if (headers.isNotEmpty()) {
             val userAgent = headers.entries.firstOrNull {
@@ -548,10 +584,10 @@ class AshikaViewModel(
                 }
             val mediaSource = DefaultMediaSourceFactory(appContext)
                 .setDataSourceFactory(httpFactory)
-                .createMediaSource(MediaItem.fromUri(channel.url))
+                .createMediaSource(mediaItem)
             exoPlayer.setMediaSource(mediaSource)
         } else {
-            exoPlayer.setMediaItem(MediaItem.fromUri(channel.url))
+            exoPlayer.setMediaItem(mediaItem)
         }
         exoPlayer.prepare()
         exoPlayer.playWhenReady = true
@@ -572,6 +608,8 @@ class AshikaViewModel(
     }
 
     fun stopPlayback() {
+        playbackGeneration += 1
+        playbackRetryCount = 0
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
         videoWidth = 0
@@ -741,19 +779,6 @@ class AshikaViewModel(
             repository.deleteChannel(channel.url)
             cloudSyncRepository?.removeCustomChannel(channel.url)
             emitMessage("Deleted \"${channel.name}\"")
-        }
-    }
-
-    fun syncToffeeAndAllChannels() {
-        viewModelScope.launch {
-            controls.update { it.copy(isBusy = true) }
-            repository.syncToffeeAndAllChannels()
-                .onSuccess { count ->
-                    syncPlaylistsSnapshotToCloud()
-                    emitMessage("Synced $count Toffee & Bangladesh TV channels")
-                }
-                .onFailure { err -> emitMessage("Sync failed: ${err.message}") }
-            controls.update { it.copy(isBusy = false) }
         }
     }
 
@@ -1131,68 +1156,12 @@ class AshikaViewModel(
         epgChannels: List<EpgChannelEntity>,
         epgPrograms: List<EpgProgramEntity>,
         nowMillis: Long
-    ): Map<String, ChannelEpgStatus> {
-        if (epgPrograms.isEmpty() || channels.isEmpty()) return emptyMap()
-
-        val programsByIdLower = HashMap<String, MutableList<EpgProgramEntity>>()
-        for (prog in epgPrograms) {
-            val key = prog.channelId.trim().lowercase()
-            programsByIdLower.getOrPut(key) { ArrayList() }.add(prog)
-        }
-
-        val epgIdByNormName = HashMap<String, String>()
-        for (epgCh in epgChannels) {
-            val normDisplay = normalizeEpgKey(epgCh.displayName)
-            if (normDisplay.isNotEmpty()) {
-                epgIdByNormName.putIfAbsent(normDisplay, epgCh.epgId.trim().lowercase())
-            }
-            val normId = normalizeEpgKey(epgCh.epgId)
-            if (normId.isNotEmpty()) {
-                epgIdByNormName.putIfAbsent(normId, epgCh.epgId.trim().lowercase())
-            }
-        }
-        for (idKey in programsByIdLower.keys) {
-            val normId = normalizeEpgKey(idKey)
-            if (normId.isNotEmpty()) {
-                epgIdByNormName.putIfAbsent(normId, idKey)
-            }
-        }
-
-        val result = HashMap<String, ChannelEpgStatus>(channels.size)
-        for (channel in channels) {
-            val matchedKey = when {
-                channel.tvgId.isNotBlank() && programsByIdLower.containsKey(channel.tvgId.trim().lowercase()) ->
-                    channel.tvgId.trim().lowercase()
-                else -> epgIdByNormName[normalizeEpgKey(channel.name)]
-            } ?: continue
-
-            val progs = programsByIdLower[matchedKey] ?: continue
-            val currentIdx = progs.indexOfFirst { nowMillis in it.startMillis until it.endMillis }
-            val nowProg = if (currentIdx >= 0) progs[currentIdx] else null
-            val upcomingList = progs.filter { it.endMillis > nowMillis }.take(24)
-            val nextProg = if (nowProg != null) {
-                progs.firstOrNull { it.startMillis >= nowProg.endMillis }
-                    ?: progs.firstOrNull { it.startMillis > nowProg.startMillis }
-            } else {
-                upcomingList.firstOrNull()
-            }
-
-            if (nowProg != null || nextProg != null || upcomingList.isNotEmpty()) {
-                result[channel.url] = ChannelEpgStatus(
-                    now = nowProg,
-                    next = nextProg,
-                    upcoming = upcomingList
-                )
-            }
-        }
-        return result
-    }
-
-    private fun normalizeEpgKey(raw: String): String {
-        return raw.lowercase()
-            .replace(Regex("""\b(hd|fhd|sd|uhd|4k|live|tv)\b"""), "")
-            .replace(Regex("""[^a-z0-9]"""), "")
-    }
+    ): Map<String, ChannelEpgStatus> = EpgChannelMatcher.build(
+        channels = channels,
+        epgChannels = epgChannels,
+        epgPrograms = epgPrograms,
+        nowMillis = nowMillis
+    )
 
     private fun resolutionString(): String {
         return if (videoWidth > 0 && videoHeight > 0) "${videoWidth}×${videoHeight}" else "Audio / Pending"
@@ -1205,7 +1174,7 @@ class AshikaViewModel(
     override fun onCleared() {
         exoPlayer.removeListener(playerListener)
         exoPlayer.removeAnalyticsListener(analyticsListener)
-        exoPlayer.release()
+        // PlaybackService owns and releases the shared player; ViewModel only detaches its observers.
         super.onCleared()
     }
 

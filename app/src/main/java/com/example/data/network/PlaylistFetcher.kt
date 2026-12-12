@@ -7,22 +7,12 @@ import com.example.data.parser.ParsedEpgData
 import com.example.data.parser.ParsedM3uResult
 import com.example.data.service.M3uPlaylistService
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
-
-data class ToffeeAndBdBundleResult(
-    val channels: List<ChannelEntity>,
-    val sourceCounts: Map<String, Int>,
-    val epgUrls: List<String>,
-    val toffeeExtractedCount: Int
-)
 
 class PlaylistFetcher {
 
@@ -32,74 +22,11 @@ class PlaylistFetcher {
         .followRedirects(true)
         .build()
 
-    private val toffeeExtractor = ToffeeExtractor(client)
     val m3uPlaylistService = M3uPlaylistService(client)
 
     suspend fun fetchM3u(url: String): Result<ParsedM3uResult> {
         return m3uPlaylistService.parseFromUrl(url).map { it.toParsedM3uResult(source = "playlist") }
     }
-
-    suspend fun fetchToffeeAndBdBundle(playlistUrls: List<String>): Result<ToffeeAndBdBundleResult> =
-        withContext(Dispatchers.IO) {
-            try {
-                coroutineScope {
-                    val toffeeDeferred = async { toffeeExtractor.extractFromToffeeSite() }
-                    val playlistDeferreds = playlistUrls.map { url ->
-                        async { url to fetchM3u(url) }
-                    }
-
-                    val toffeeResult = toffeeDeferred.await()
-                    val playlistResults = playlistDeferreds.awaitAll()
-
-                    val merged = LinkedHashMap<String, ChannelEntity>()
-                    val sourceCounts = LinkedHashMap<String, Int>()
-                    val epgUrls = LinkedHashSet<String>()
-
-                    fun addEnriched(raw: ChannelEntity) {
-                        val normKey = ToffeeExtractor.normalizeChannelKey(raw.name)
-                        val meta = toffeeResult.channelMetadata[normKey]
-                        val enriched = raw.copy(
-                            logoUrl = raw.logoUrl.ifBlank { meta?.logoUrl.orEmpty() },
-                            groupTitle = if (raw.groupTitle.equals("Other", ignoreCase = true) && !meta?.category.isNullOrBlank()) {
-                                meta!!.category
-                            } else {
-                                raw.groupTitle
-                            }
-                        )
-                        if (!merged.containsKey(enriched.url)) {
-                            merged[enriched.url] = enriched
-                        }
-                    }
-
-                    toffeeResult.playableChannels.forEach { addEnriched(it) }
-
-                    playlistResults.forEach { (url, res) ->
-                        res.onSuccess { parsed ->
-                            sourceCounts[url] = parsed.channels.size
-                            parsed.epgUrls.forEach { epgUrls.add(it) }
-                            parsed.channels.forEach { addEnriched(it) }
-                        }
-                    }
-
-                    if (merged.isEmpty()) {
-                        return@coroutineScope Result.failure(
-                            IllegalStateException("Could not reach Toffee or BD channel feeds. Check internet connection.")
-                        )
-                    }
-
-                    Result.success(
-                        ToffeeAndBdBundleResult(
-                            channels = merged.values.toList(),
-                            sourceCounts = sourceCounts,
-                            epgUrls = epgUrls.toList(),
-                            toffeeExtractedCount = toffeeResult.playableChannels.size
-                        )
-                    )
-                }
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
-        }
 
     suspend fun fetchXmltvEpg(url: String): Result<ParsedEpgData> = withContext(Dispatchers.IO) {
         try {
