@@ -164,6 +164,7 @@ body.ashika-mini-pip #playerBox{position:fixed!important;right:14px;bottom:14px;
   <button onclick="ashikaOpenFeature('sportsPanel')">🏏 Live Sports</button>
   <button onclick="ashikaOpenFeature('aiPanel')">🔎 Channel Finder</button>
   <button onclick="ashikaOpenFeature('healthPanel')">🩺 Stream Health</button>
+  <button onclick="ashikaOpenFeature('remoteHelpPanel')">🎮 Remote Control Guide</button>
   <button onclick="ashikaOpenFeature('familyPanel')">👨‍👩‍👧 Family Profiles</button>
   <button onclick="openAdmin()">🛡 Admin Panel</button>
   <button onclick="openLanguagePicker()">🌐 Language / ভাষা</button>
@@ -301,6 +302,19 @@ body.ashika-mini-pip #playerBox{position:fixed!important;right:14px;bottom:14px;
    </div>
    <div class="featureResult" id="pairCode">No pairing code generated.</div>
    <img id="qrImage" alt="Pairing QR code">
+  </div>
+
+  <div class="featurePanel" id="remoteHelpPanel">
+   <h3>🎮 Universal Remote Guide</h3>
+   <p style="color:var(--muted)">Designed for standard LG remotes and common universal IR remotes. No pointer or Magic Remote required for the main controls.</p>
+   <div class="featureResult">
+    <b>Navigation</b><br>▲ ▼ ◀ ▶ Move focus • OK / ENTER Select • BACK / RETURN Go back<br><br>
+    <b>Channel controls</b><br>0–9 Enter a channel number • CH+ / CH− Next or previous channel<br><br>
+    <b>Media controls</b><br>PLAY / PAUSE Toggle playback • STOP Close playback • REW / FF Seek where the stream supports seeking<br><br>
+    <b>Colour keys</b><br>RED Open sidebar • GREEN Favorites • YELLOW TV Guide • BLUE Sports<br><br>
+    <small>Some universal remotes do not transmit colour or media keys. Directional, OK and Back keys are the core navigation controls.</small>
+   </div>
+   <button class="action" onclick="ashikaCloseFeatures()">Close Guide</button>
   </div>
 
   <div class="section"><h3 id="heading">All Channels</h3><small id="count">0 Channels</small></div>
