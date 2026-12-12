@@ -6,7 +6,7 @@ plugins {
 
 android {
   namespace = "com.example"
-  compileSdk { version = release(36) { minorApiLevel = 1 } }
+  compileSdk = 36
 
   defaultConfig {
     applicationId = "com.ashika.tv.android"
@@ -18,8 +18,6 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
-  // Do not remove or modify these signingConfigs. They are necessary for building, installing,
-  // and updating Android apps in AI Studio.
   buildTypes {
     release {
       isCrunchPngs = false
@@ -77,8 +75,7 @@ dependencies {
   // Uncomment to use Firestore:
   implementation(libs.firebase.firestore)
 
-  // Uncomment ALL FOUR of the following dependencies together to use Firebase Auth and Google
-  // Sign-In via Credential Manager:
+  // Firebase Auth is retained only for dormant legacy cloud-sync code; Guest mode is the active app path.
   implementation(libs.firebase.auth)
   // implementation(libs.firebase.appcheck.recaptcha)
   // implementation(libs.firebase.appcheck.debug)
@@ -106,4 +103,4 @@ dependencies {
   // "ksp"(libs.moshi.kotlin.codegen)
 }
 
-// Release workflow trigger: publish the verified 6.3.2 build.
+// Ashika TV unified Android build 3.0.0.
