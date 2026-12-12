@@ -43,7 +43,9 @@ class AshikaPlaybackService : MediaSessionService() {
         super.onCreate()
         val player = AshikaPlaybackEngine.getPlayer(applicationContext)
         sharedPlayer = player
-        session = MediaSession.Builder(this, player).build()
+        val mediaSession = MediaSession.Builder(this, player).build()
+        session = mediaSession
+        addSession(mediaSession)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
