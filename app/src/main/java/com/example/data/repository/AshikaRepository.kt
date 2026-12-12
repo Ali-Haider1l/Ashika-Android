@@ -62,9 +62,39 @@ class AshikaRepository(
     }
 
     suspend fun ensureInitialized(): Result<Int>? {
-        // Start with a clean local Guest library. Users explicitly add sources
-        // they own or are authorized to access; no third-party streams are seeded.
         dao.insertProfile(FamilyProfileEntity(PreferencesManager.DEFAULT_PROFILE))
+
+        // Restore the playlist indexes already used by the owner's Ashika
+        // Android/webOS repositories. These are saved as optional sources only:
+        // the app never overwrites channels or silently treats a feed as verified.
+        // Users can refresh/remove each source from the Playlists screen.
+        val legacyAndPublicSources = listOf(
+            PlaylistEntity(
+                url = "https://raw.githubusercontent.com/Shadmanislam/bdiptv/master/BD%20IPTV.m3u",
+                title = "Bangladesh IPTV (legacy Ashika source)"
+            ),
+            PlaylistEntity(
+                url = "https://raw.githubusercontent.com/ahan443/FreeHunter/refs/heads/main/HDTV.m3u",
+                title = "FreeHunter HDTV (legacy Ashika source)"
+            ),
+            PlaylistEntity(
+                url = "https://raw.githubusercontent.com/srhady/toffee-bd/refs/heads/main/toffee_playlist.m3u",
+                title = "Toffee BD (community playlist)"
+            ),
+            PlaylistEntity(
+                url = "https://github.com/abusaeeidx/Mrgify-BDIX-IPTV/raw/main/playlist.m3u",
+                title = "BDIX & BD Live TV (Mrgify)"
+            ),
+            PlaylistEntity(
+                url = "https://iptv-org.github.io/iptv/countries/bd.m3u",
+                title = "Bangladesh Free-to-Air (iptv-org)"
+            ),
+            PlaylistEntity(
+                url = "https://iptv-org.github.io/iptv/languages/ben.m3u",
+                title = "Bengali TV Channels (iptv-org)"
+            )
+        )
+        legacyAndPublicSources.forEach { dao.insertPlaylistIfMissing(it) }
         return null
     }
 
