@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,9 +45,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -410,17 +416,28 @@ fun ToffeeChannelCard(
     onInspect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // TV usability: channel tiles participate in DPAD focus and show a clear focus ring.
+    var isFocused by remember(channel.url) { mutableStateOf(false) }
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
+            .onFocusChanged { isFocused = it.isFocused }
             .border(
-                width = if (isPlaying) 1.5.dp else 1.dp,
-                color = if (isPlaying) ToffeeMagenta
-                else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                width = when {
+                    isFocused -> 3.dp
+                    isPlaying -> 1.5.dp
+                    else -> 1.dp
+                },
+                color = when {
+                    isFocused -> MaterialTheme.colorScheme.primary
+                    isPlaying -> ToffeeMagenta
+                    else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                },
                 shape = MaterialTheme.shapes.medium
             )
             .clickable(onClick = onPlay)
+            .focusable()
             .testTag("channel_card_${channel.name}"),
         color = if (isPlaying) MaterialTheme.colorScheme.surfaceContainerHighest
         else MaterialTheme.colorScheme.surfaceContainer,
