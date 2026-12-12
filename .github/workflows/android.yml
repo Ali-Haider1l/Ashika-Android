@@ -68,7 +68,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ashika-tv-android-${{ github.ref_name }}
+          name: ashika-tv-android-${{ github.run_id }}
           path: dist/*
           if-no-files-found: error
 
