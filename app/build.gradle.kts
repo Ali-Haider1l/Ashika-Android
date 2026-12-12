@@ -25,8 +25,8 @@ android {
     applicationId = "com.ashika.tv.android"
     minSdk = 24
     targetSdk = 36
-    versionCode = 35
-    versionName = "3.5.0"
+    versionCode = 36
+    versionName = "3.5.1"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
@@ -117,4 +117,4 @@ dependencies {
   "ksp"(libs.androidx.room.compiler)
 }
 
-// Ashika TV Android build 3.5.0.
+// Ashika TV Android build 3.5.1.
