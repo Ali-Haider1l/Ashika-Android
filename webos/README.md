@@ -18,6 +18,10 @@ The webOS app includes equivalents for the Android app's main destinations and w
 
 The webOS build workflow checks the Android Compose screen source contracts and required webOS UI/function mappings, in addition to HTML/JavaScript syntax and IPK contents.
 
+## Universal remote controls
+
+The webOS build supports directional navigation, OK/Enter/Select, Back/Escape, number-key channel selection, channel up/down, media play/pause/stop/seek, and LG red/green/yellow/blue keys where the remote exposes them. Interactive targets use TV-sized focus states and the build checks these mappings before packaging.
+
 ## Platform differences
 
 Android ExoPlayer and Android System Picture-in-Picture cannot run on webOS. The TV build uses the browser/native media playback capabilities and an in-app mini-player equivalent. Stream playback still depends on codec, DRM, headers, CORS, provider availability and the LG TV's webOS version. DRM-protected Toffee streams are not bypassed. Android Google/Firebase account sign-in and cloud account sync are not claimed as webOS features; local profiles and export/import backup are available.
@@ -28,4 +32,4 @@ GitHub Actions installs the official `@webos-tools/cli`, validates the feature m
 
 ## Install
 
-Download `com.ashika.livetv_9.5.3_all.ipk` from the [webOS v9.5.3 release](https://github.com/Ali-Haider1l/Ashika-tv/releases/tag/webos-v9.5.3). Install using LG webOS Developer Mode and `ares-install`.
+Download `com.ashika.livetv_9.5.4_all.ipk` from the [webOS v9.5.4 release](https://github.com/Ali-Haider1l/Ashika-tv/releases/tag/webos-v9.5.4). Install using LG webOS Developer Mode and `ares-install`.
