@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ashika-android-${{ github.ref }}
@@ -49,9 +49,27 @@ jobs:
           gradle-version: "9.3.1"
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
-      - name: Upload APK
+      - name: Stage versioned APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/Ashika-TV-Android-3.0.0-debug.apk"
+          sha256sum dist/*.apk | tee dist/SHA256SUMS.txt
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ashika-tv-android-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: dist/*
           if-no-files-found: error
+      - name: Publish sideload APK GitHub release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v3.0.0
+          target_commitish: ${{ github.sha }}
+          name: Ashika TV Android v3.0.0 (sideload)
+          body: |
+            Android debug APK for sideload testing. This is not the signed Android App Bundle required for Google Play publication.
+            Verify the SHA-256 checksum before installation. Test on real Android TV and phone hardware before production use.
+          files: |
+            dist/Ashika-TV-Android-3.0.0-debug.apk
+            dist/SHA256SUMS.txt
