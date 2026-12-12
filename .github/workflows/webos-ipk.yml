@@ -36,6 +36,23 @@ jobs:
           tar -xzf "$RUNNER_TEMP/ashika-source.tar.gz" \
             --strip-components=1 -C "$GITHUB_WORKSPACE"
 
+      - name: Bundle original Ashika artwork and fonts
+        run: |
+          mkdir -p "$RUNNER_TEMP/ashika-art"
+          curl --fail --location --silent --show-error \
+            "https://api.github.com/repos/Ali-Haider1l/Ashika-tv/tarball/3e9807e08259648689322a854fee0432eaed064a" \
+            -H "Accept: application/vnd.github+json" \
+            -o "$RUNNER_TEMP/ashika-art.tar.gz"
+          tar -xzf "$RUNNER_TEMP/ashika-art.tar.gz" --strip-components=1 -C "$RUNNER_TEMP/ashika-art"
+          mkdir -p webos/assets/fonts
+          cp "$RUNNER_TEMP/ashika-art/app/src/main/res/drawable/img_banner_entertainment.jpg" webos/assets/banner-entertainment.jpg
+          cp "$RUNNER_TEMP/ashika-art/app/src/main/res/drawable/img_banner_news.jpg" webos/assets/banner-news.jpg
+          cp "$RUNNER_TEMP/ashika-art/app/src/main/res/drawable/img_banner_sports.jpg" webos/assets/banner-sports.jpg
+          cp "$RUNNER_TEMP/ashika-art/app/src/main/res/font/plus_jakarta_sans.ttf" webos/assets/fonts/plus-jakarta-sans.ttf
+          cp "$RUNNER_TEMP/ashika-art/app/src/main/res/font/space_grotesk.ttf" webos/assets/fonts/space-grotesk.ttf
+          cp "$RUNNER_TEMP/ashika-art/app/src/main/res/font/jetbrains_mono.ttf" webos/assets/fonts/jetbrains-mono.ttf
+          du -h webos/assets/* webos/assets/fonts/*
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -81,6 +98,9 @@ jobs:
               with Image.open(root / info[key]) as image:
                   assert image.size == expected, f"{key} must be {expected}, got {image.size}"
           assert (root / "index.html").is_file()
+          for asset in ["assets/banner-entertainment.jpg", "assets/banner-news.jpg", "assets/banner-sports.jpg", "assets/fonts/plus-jakarta-sans.ttf", "assets/fonts/space-grotesk.ttf", "assets/fonts/jetbrains-mono.ttf"]:
+              asset_path = root / asset
+              assert asset_path.is_file() and asset_path.stat().st_size > 1000, f"Missing or empty bundled asset: {asset}"
 
           # Keep every screen/control and JavaScript function from the canonical app.
           import re
