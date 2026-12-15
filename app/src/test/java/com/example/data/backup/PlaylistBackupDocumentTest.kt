@@ -31,6 +31,11 @@ class PlaylistBackupDocumentTest {
         assertTrue(decoded.channels.single().headersJson.contains("private-token"))
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsUnsupportedBackupVersion() {
+        PlaylistBackupDocument.decode("""{"version":2}""".toByteArray())
+    }
+
     @Test
     fun ignoresEntriesMissingRequiredIdentityFields() {
         val invalid = """{"version":1,"channels":[{"url":"","name":"No URL"}],"playlists":[{"url":"https://p.example/list.m3u","title":""}]}"""
