@@ -29,6 +29,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -50,6 +52,12 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
+import com.example.data.backup.EncryptedBackupCodec
+import com.example.data.backup.PlaylistBackupDocument
+import com.example.data.local.AshikaDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.example.data.model.LocalMediaKind
 import com.example.media.AshikaPlaybackEngine
 import org.json.JSONArray
@@ -70,6 +78,8 @@ fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
     var subtitleUri by remember { mutableStateOf<Uri?>(null) }
     var subtitleName by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("Choose files or folders from your device. Ashika only accesses items you select.") }
+    var backupPassword by remember { mutableStateOf("") }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     fun persistEntries() {
         val array = JSONArray()
@@ -128,6 +138,55 @@ fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
     val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) importUris(uris)
     }
+    val backupExportPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    require(backupPassword.length >= 8) { "Use a backup password with at least 8 characters." }
+                    val dao = AshikaDatabase.getInstance(context).ashikaDao()
+                    val snapshot = withContext(Dispatchers.IO) {
+                        dao.getChannelsSnapshot() to dao.getPlaylistsSnapshot()
+                    }
+                    val payload = PlaylistBackupDocument.encode(snapshot.first, snapshot.second)
+                    val encrypted = EncryptedBackupCodec.encrypt(payload, backupPassword)
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { it.write(encrypted) }
+                            ?: error("Could not write the selected backup file.")
+                    }
+                    "Encrypted backup saved: ${snapshot.first.size} channels and ${snapshot.second.size} playlists."
+                }.onSuccess { message = it }
+                    .onFailure { message = "Backup failed: ${it.localizedMessage ?: "unknown error"}" }
+            }
+        }
+    }
+
+    val backupImportPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    require(backupPassword.length >= 8) { "Enter the backup password (at least 8 characters)." }
+                    val encrypted = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            ?: error("Could not read the selected backup file.")
+                    }
+                    val payload = EncryptedBackupCodec.decrypt(encrypted, backupPassword)
+                    val backup = PlaylistBackupDocument.decode(payload)
+                    val dao = AshikaDatabase.getInstance(context).ashikaDao()
+                    withContext(Dispatchers.IO) {
+                        if (backup.channels.isNotEmpty()) dao.upsertChannels(backup.channels)
+                        backup.playlists.forEach { dao.upsertPlaylist(it) }
+                    }
+                    "Restored ${backup.channels.size} channels and ${backup.playlists.size} playlists. Existing entries were merged, not deleted."
+                }.onSuccess { message = it }
+                    .onFailure { message = "Restore failed: ${it.localizedMessage ?: "wrong password or invalid backup"}" }
+            }
+        }
+    }
+
     val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching {
@@ -135,7 +194,7 @@ fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
             }
             subtitleUri = uri
             subtitleName = uri.lastPathSegment ?: "Subtitle file"
-            message = "Subtitle selected: $subtitleName. Play a video and tap Apply subtitle."
+            message = "Subtitle selected: $subtitleName. It will be attached to the next video you play."
         }
     }
 
@@ -189,6 +248,31 @@ fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
             Spacer(Modifier.width(8.dp))
             Text(if (subtitleName.isBlank()) "Choose subtitle file (.srt / .vtt)" else "Subtitle: $subtitleName")
         }
+        OutlinedTextField(
+            value = backupPassword,
+            onValueChange = { backupPassword = it },
+            label = { Text("Backup password (8+ characters)") },
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { backupExportPicker.launch("ashika-encrypted-backup.ashikabackup") },
+                enabled = backupPassword.length >= 8,
+                modifier = Modifier.weight(1f)
+            ) { Text("Encrypted Backup") }
+            OutlinedButton(
+                onClick = { backupImportPicker.launch(arrayOf("*/*")) },
+                enabled = backupPassword.length >= 8,
+                modifier = Modifier.weight(1f)
+            ) { Text("Restore Backup") }
+        }
+        Text(
+            "Backup contains your saved channels, playlist URLs and stream request headers. It is encrypted with your password. Restore merges entries; it does not erase current data. Keep the password safe—there is no password recovery.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
 
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
