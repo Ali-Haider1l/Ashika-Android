@@ -13,6 +13,6 @@ object PlaybackTuning {
     fun createLoadControl(): DefaultLoadControl =
         DefaultLoadControl.Builder()
             .setBufferDurationsMs(MIN_BUFFER_MS, MAX_BUFFER_MS, START_BUFFER_MS, REBUFFER_MS)
-            .setBackBuffer(BACK_BUFFER_MS.toLong(), true)
+            .setBackBuffer(BACK_BUFFER_MS, true)
             .build()
 }
