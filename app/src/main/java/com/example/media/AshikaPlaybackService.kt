@@ -17,6 +17,7 @@ object AshikaPlaybackEngine {
     fun getPlayer(context: Context): ExoPlayer {
         return playerInstance ?: synchronized(this) {
             playerInstance ?: ExoPlayer.Builder(context.applicationContext)
+                .setLoadControl(PlaybackTuning.createLoadControl())
                 .build()
                 .also { playerInstance = it }
         }
