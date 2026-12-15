@@ -289,7 +289,7 @@ fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
                 AndroidView(
                     factory = { viewContext ->
                         PlayerView(viewContext).apply {
-                            player = player
+                            this.player = player
                             useController = true
                             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                         }
