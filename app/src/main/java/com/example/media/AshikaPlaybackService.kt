@@ -15,7 +15,7 @@ object AshikaPlaybackEngine {
     @Volatile
     private var playerInstance: ExoPlayer? = null
 
-    @androidx.annotation.OptIn(UnstableApi::class)
+    @UnstableApi
     fun getPlayer(context: Context): ExoPlayer {
         return playerInstance ?: synchronized(this) {
             playerInstance ?: ExoPlayer.Builder(context.applicationContext)
