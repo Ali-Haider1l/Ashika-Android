@@ -1,3 +1,4 @@
+const { timingSafeEqual } = require("node:crypto");
 const BASE = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 function ready() { return /^https:\/\//.test(BASE) && KEY.length > 20; }
@@ -27,6 +28,6 @@ function json(res, status, value) {
 function admin(req) {
   const expected = process.env.ASHIKA_ADMIN_API_KEY || "";
   const supplied = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  return expected.length >= 32 && supplied.length === expected.length && supplied === expected;
+  return expected.length >= 32 && supplied.length === expected.length && timingSafeEqual(Buffer.from(supplied, "utf8"), Buffer.from(expected, "utf8"));
 }
 module.exports = { db, json, admin };
