@@ -20,9 +20,13 @@ object EncryptedBackupCodec {
     private const val TAG_BITS = 128
     private const val KEY_BITS = 256
     private const val ITERATIONS = 210_000
+    private const val MAX_ENVELOPE_BYTES = 64 * 1024 * 1024
 
     fun encrypt(plainText: ByteArray, password: String): ByteArray {
         require(password.length >= 8) { "Use a backup password with at least 8 characters." }
+        require(plainText.size <= MAX_ENVELOPE_BYTES - magic.size - SALT_BYTES - IV_BYTES - 16) {
+            "Backup data exceeds the 64 MB safety limit."
+        }
         val random = SecureRandom()
         val salt = ByteArray(SALT_BYTES).also(random::nextBytes)
         val iv = ByteArray(IV_BYTES).also(random::nextBytes)
@@ -40,7 +44,9 @@ object EncryptedBackupCodec {
     fun decrypt(envelope: ByteArray, password: String): ByteArray {
         require(password.length >= 8) { "Enter the backup password used during export." }
         val minimumSize = magic.size + SALT_BYTES + IV_BYTES + 16
-        require(envelope.size >= minimumSize) { "This backup file is incomplete or invalid." }
+        require(envelope.size in minimumSize..MAX_ENVELOPE_BYTES) {
+            "This backup file is incomplete, invalid, or larger than the 64 MB safety limit."
+        }
         val buffer = ByteBuffer.wrap(envelope)
         val header = ByteArray(magic.size).also(buffer::get)
         require(header.contentEquals(magic)) { "This is not a supported Ashika encrypted backup." }
