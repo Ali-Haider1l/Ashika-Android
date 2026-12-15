@@ -8,9 +8,9 @@ object M3uExporter {
         appendLine("#EXTM3U")
         channels.forEach { channel ->
             val attributes = buildList {
-                channel.tvgId.takeIf(String::isNotBlank)?.let { add("tvg-id=\\" + attribute(it) + "\\"") }
-                channel.logoUrl.takeIf(String::isNotBlank)?.let { add("tvg-logo=\\" + attribute(it) + "\\"") }
-                channel.groupTitle.takeIf(String::isNotBlank)?.let { add("group-title=\\" + attribute(it) + "\\"") }
+                channel.tvgId.takeIf(String::isNotBlank)?.let { add("tvg-id=\"" + attribute(it) + "\"") }
+                channel.logoUrl.takeIf(String::isNotBlank)?.let { add("tvg-logo=\"" + attribute(it) + "\"") }
+                channel.groupTitle.takeIf(String::isNotBlank)?.let { add("group-title=\"" + attribute(it) + "\"") }
             }.joinToString(" ")
             append("#EXTINF:-1")
             if (attributes.isNotEmpty()) append(" ").append(attributes)
@@ -23,15 +23,17 @@ object M3uExporter {
                     "referer" -> "referrer"
                     else -> safeKey.removePrefix("http-")
                 }
-                if (option.isNotBlank() && safeValue.isNotBlank()) appendLine("#EXTVLCOPT:http-" + option + "=" + safeValue)
+                if (option.isNotBlank() && safeValue.isNotBlank()) {
+                    appendLine("#EXTVLCOPT:http-" + option + "=" + safeValue)
+                }
             }
             appendLine(channel.url)
         }
-    }.trimEnd() + "\\n"
+    }.trimEnd() + "\n"
 
     private fun attribute(value: String): String =
-        lineValue(value).replace("\\\\", "\\\\\\\\").replace("\\\"", "\\\\\\\"")
+        lineValue(value).replace("\\", "\\\\").replace("\"", "\\\"")
 
     private fun lineValue(value: String): String =
-        value.replace("\\r", " ").replace("\\n", " ").trim()
+        value.replace("\r", " ").replace("\n", " ").trim()
 }
