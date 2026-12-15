@@ -13,7 +13,7 @@ internal object AdminPinHasher {
     private const val SALT_BYTES = 16
 
     fun hash(pin: String): String {
-        require(pin.length >= 4 && pin.all(Char::isDigit)) { "Admin PIN must contain at least 4 digits." }
+        require(pin.length >= 4) { "Admin PIN must contain at least 4 characters." }
         val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
         val derived = derive(pin, salt, ITERATIONS)
         return PREFIX + "$" + ITERATIONS + "$" + salt.toHex() + "$" + derived.toHex()
