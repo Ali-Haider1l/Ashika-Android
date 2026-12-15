@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.annotation.OptIn
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -82,7 +83,7 @@ enum class AshikaTool(val title: String) {
     MEDIA("Media Centre")
 }
 
-@UnstableApi
+@OptIn(UnstableApi::class)
 @Composable
 fun ToolsScreen(
     uiState: AshikaUiState,
