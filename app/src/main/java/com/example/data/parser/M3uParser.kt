@@ -1,9 +1,9 @@
 package com.example.data.parser
 
-import android.net.Uri
 import com.example.data.model.ChannelEntity
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URI
 import java.net.URLDecoder
 
 data class ParsedM3uResult(
@@ -319,7 +319,7 @@ object M3uParser {
         val trimmed = url.trim()
         if (!httpRegex.containsMatchIn(trimmed) || trimmed.length <= 10) return false
         return runCatching {
-            val parsed = Uri.parse(trimmed)
+            val parsed = URI(trimmed)
             val scheme = parsed.scheme
             val host = parsed.host
             (scheme.equals("http", ignoreCase = true) || scheme.equals("https", ignoreCase = true)) &&
