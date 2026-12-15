@@ -192,11 +192,53 @@ fun ToolsScreen(
                     uiState = uiState,
                     onGeneratePairCode = onGeneratePairCode
                 )
+
+                AshikaTool.FEATURES -> FeatureHubCard()
             }
         }
     }
 }
 
+
+
+@Composable
+private fun FeatureHubCard() {
+    val groups = FeatureCatalog.areas.groupBy { it.readiness }
+    val order = listOf(FeatureReadiness.AVAILABLE, FeatureReadiness.CONFIGURATION_REQUIRED, FeatureReadiness.CAPABILITY_GATED, FeatureReadiness.PLANNED)
+    val labels = mapOf(
+        FeatureReadiness.AVAILABLE to "Available in the current app",
+        FeatureReadiness.CONFIGURATION_REQUIRED to "Needs configuration or an external service",
+        FeatureReadiness.CAPABILITY_GATED to "Depends on provider rights or device support",
+        FeatureReadiness.PLANNED to "Implementation still required"
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Ashika Feature Hub", style = MaterialTheme.typography.titleLarge)
+                Text("A transparent overview of the product roadmap. A feature is marked available only when the current app already provides it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${FeatureCatalog.count(FeatureReadiness.AVAILABLE)} available • ${FeatureCatalog.areas.size} total feature areas", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        order.forEach { readiness ->
+            val entries = groups[readiness].orEmpty()
+            if (entries.isNotEmpty()) {
+                Text(labels.getValue(readiness), style = MaterialTheme.typography.titleMedium)
+                entries.forEach { feature ->
+                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(feature.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                                Text(readiness.name.replace('_', ' '), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            }
+                            Text(feature.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (feature.prerequisite.isNotBlank()) Text(feature.prerequisite, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun SportsQuickAccessCard(
