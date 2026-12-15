@@ -41,12 +41,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.common.MimeTypes
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
@@ -73,8 +75,22 @@ private data class LocalMediaEntry(
 @Composable
 fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val localView = LocalView.current
     val player = remember(context) { ExoPlayer.Builder(context).setLoadControl(PlaybackTuning.createLoadControl()).build() }
-    DisposableEffect(player) { onDispose { player.release() } }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                localView.keepScreenOn = isPlaying
+            }
+        }
+        player.addListener(listener)
+        localView.keepScreenOn = player.isPlaying
+        onDispose {
+            player.removeListener(listener)
+            localView.keepScreenOn = false
+            player.release()
+        }
+    }
     val entries = remember { mutableStateListOf<LocalMediaEntry>() }
     var subtitleUri by remember { mutableStateOf<Uri?>(null) }
     var subtitleName by remember { mutableStateOf("") }
@@ -221,6 +237,11 @@ fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
             base.setSubtitleConfigurations(listOf(configuration)).build()
         } else base.build()
         player.setMediaItem(item)
+        if (entry.kind == LocalMediaKind.VIDEO && subtitle != null) {
+            subtitleUri = null
+            subtitleName = ""
+            subtitleMimeType = ""
+        }
         player.prepare()
         player.playWhenReady = true
         message = "Playing " + entry.name
