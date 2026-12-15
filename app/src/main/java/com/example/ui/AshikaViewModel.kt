@@ -29,6 +29,7 @@ import com.example.media.AshikaPlaybackEngine
 import com.example.media.AshikaPlaybackService
 import com.example.data.model.AppLanguage
 import com.example.data.model.ChannelEntity
+import com.example.data.model.ChannelCategoryIndex
 import com.example.data.model.ChannelEpgStatus
 import com.example.data.model.ChannelFilterTab
 import com.example.data.model.EpgChannelEntity
@@ -365,17 +366,8 @@ class AshikaViewModel(
         prefsAndCloudFlow,
         controls
     ) { lib, act, epg, (appLanguage, cloudState), ctrl ->
-        val dynamicCategories = lib.channels
-            .map { it.groupTitle.trim() }
-            .filter { it.isNotEmpty() }
-            .distinctBy { it.lowercase() }
-            .sortedWith(
-                compareBy<String>(
-                    { it.equals("Other", ignoreCase = true) },
-                    { -lib.channels.count { ch -> ch.groupTitle.equals(it, ignoreCase = true) } },
-                    { it.lowercase() }
-                )
-            )
+        // Count each category once; avoid rescanning all 14k+ channels from a sort comparator.
+        val dynamicCategories = ChannelCategoryIndex.categories(lib.channels)
         val categories = if (dynamicCategories.isEmpty()) {
             listOf("All", "News", "Sports", "Entertainment", "Music")
         } else {
@@ -1119,8 +1111,8 @@ class AshikaViewModel(
 
     fun submitAdminPin(pin: String) {
         val clean = pin.trim()
-        if (clean.length < 4) {
-            emitMessage("PIN must be at least 4 digits.")
+        if (clean.length < 4 || clean.any { !it.isDigit() }) {
+            emitMessage("PIN must contain at least 4 digits.")
             return
         }
         viewModelScope.launch {

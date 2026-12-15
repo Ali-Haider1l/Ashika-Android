@@ -1,10 +1,8 @@
 package com.example.data.remote
 
 import android.util.Log
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
-import org.json.JSONArray
 import org.json.JSONObject
 
 enum class OperationType(val value: String) {
@@ -16,41 +14,41 @@ enum class OperationType(val value: String) {
     WRITE("write"),
 }
 
+/**
+ * Produces diagnostics without writing account identifiers, email addresses,
+ * document paths, or provider metadata to Logcat.
+ */
+@Suppress("UNUSED_PARAMETER")
 fun handleFirestoreError(
     exception: Throwable,
     operationType: OperationType,
     path: String?
 ): String {
-    val causes = generateSequence(exception) { it.cause }
-    val rootError = causes.firstOrNull { it is FirebaseFirestoreException }
-        ?: causes.firstOrNull { it !is CancellationException }
-        ?: exception
+    if (exception is CancellationException) throw exception
 
-    val currentUser = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
+    val firestoreError = generateSequence(exception) { it.cause }
+        .filterIsInstance<FirebaseFirestoreException>()
+        .firstOrNull()
 
-    val providerInfoList = currentUser?.providerData?.map { provider ->
-        JSONObject().apply {
-            put("providerId", provider.providerId)
-            put("email", provider.email)
-        }
-    } ?: emptyList()
-
-    val authInfoJson = JSONObject().apply {
-        put("userId", currentUser?.uid)
-        put("email", currentUser?.email)
-        put("emailVerified", currentUser?.isEmailVerified)
-        put("tenantId", currentUser?.tenantId)
-        put("providerInfo", JSONArray(providerInfoList))
+    val errorType = firestoreError?.code?.name ?: exception.javaClass.simpleName
+    val safeMessage = when (firestoreError?.code) {
+        FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+            "Cloud access was denied. Check the account and Firestore security rules."
+        FirebaseFirestoreException.Code.UNAUTHENTICATED ->
+            "Sign in is required before cloud sync can continue."
+        FirebaseFirestoreException.Code.UNAVAILABLE ->
+            "Cloud service is temporarily unavailable. Check your connection and try again."
+        else -> "Cloud sync failed. Check your connection and account permissions."
     }
 
-    val errorInfoJson = JSONObject().apply {
-        put("error", rootError.message ?: rootError.toString())
-        put("operationType", operationType.value)
-        put("path", path)
-        put("authInfo", authInfoJson)
-    }
+    Log.e(
+        "FirestoreError",
+        "Cloud operation failed: operation=${operationType.value}, type=$errorType"
+    )
 
-    val jsonString = errorInfoJson.toString()
-    Log.e("FirestoreError", "Firestore Error: $jsonString")
-    return jsonString
+    return JSONObject()
+        .put("error", safeMessage)
+        .put("operationType", operationType.value)
+        .put("errorType", errorType)
+        .toString()
 }

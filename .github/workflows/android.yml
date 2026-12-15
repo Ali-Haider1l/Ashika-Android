@@ -2,7 +2,7 @@ name: Build Ashika TV Android
 
 on:
   push:
-    branches: [ "main", "upgrade/quality-foundation-v3.1.0", "release/production-signing-and-ci" ]
+    branches: [ "main", "upgrade/quality-foundation-v3.1.0", "release/production-signing-and-ci", "feat/complete-feature-expansion" ]
     tags: [ "android-v*" ]
   pull_request:
     branches: [ "main" ]

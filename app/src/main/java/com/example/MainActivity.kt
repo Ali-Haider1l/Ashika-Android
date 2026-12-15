@@ -10,10 +10,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import com.example.media.AshikaPlaybackEngine
 import com.example.ui.AshikaAuthGate
 import com.example.ui.theme.AshikaLiveTvTheme
 
+@UnstableApi
 class MainActivity : ComponentActivity() {
 
     private var isInSystemPipMode by mutableStateOf(false)

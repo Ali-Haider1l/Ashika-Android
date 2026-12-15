@@ -1,6 +1,7 @@
 package com.example.media
 
 import android.content.Context
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -14,9 +15,11 @@ object AshikaPlaybackEngine {
     @Volatile
     private var playerInstance: ExoPlayer? = null
 
+    @UnstableApi
     fun getPlayer(context: Context): ExoPlayer {
         return playerInstance ?: synchronized(this) {
             playerInstance ?: ExoPlayer.Builder(context.applicationContext)
+                .setLoadControl(PlaybackTuning.createLoadControl())
                 .build()
                 .also { playerInstance = it }
         }
@@ -28,6 +31,7 @@ object AshikaPlaybackEngine {
  * Publishes Ashika's live stream player as an Android MediaSession.
  * This enables system media controls and allows playback to outlive UI recreation.
  */
+@UnstableApi
 class AshikaPlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
 

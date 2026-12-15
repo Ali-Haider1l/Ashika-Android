@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.annotation.OptIn
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
@@ -62,9 +64,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.util.UnstableApi
 import com.example.R
 import com.example.data.local.PreferencesManager
 import com.example.data.model.ChannelEntity
+import com.example.data.model.FeatureCatalog
+import com.example.data.model.FeatureReadiness
 import com.example.ui.AshikaUiState
 
 enum class AshikaTool(val title: String) {
@@ -73,9 +78,12 @@ enum class AshikaTool(val title: String) {
     STATS("Stats"),
     MATCHES("Matches"),
     PROFILES("Profiles"),
-    CONNECT("Connect")
+    CONNECT("Connect"),
+    FEATURES("Feature Hub"),
+    MEDIA("Media Centre")
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 fun ToolsScreen(
     uiState: AshikaUiState,
@@ -134,6 +142,8 @@ fun ToolsScreen(
                                 AshikaTool.MATCHES -> Icons.Rounded.SportsSoccer
                                 AshikaTool.PROFILES -> Icons.Rounded.Groups
                                 AshikaTool.CONNECT -> Icons.Rounded.QrCode2
+                                AshikaTool.FEATURES -> Icons.Rounded.AutoAwesome
+                                AshikaTool.MEDIA -> Icons.Rounded.AudioFile
                             }
                             Icon(icon, null, modifier = Modifier.size(16.dp))
                         },
@@ -188,11 +198,54 @@ fun ToolsScreen(
                     uiState = uiState,
                     onGeneratePairCode = onGeneratePairCode
                 )
+
+                AshikaTool.FEATURES -> FeatureHubCard()
+                AshikaTool.MEDIA -> LocalMediaCenterScreen()
             }
         }
     }
 }
 
+
+
+@Composable
+private fun FeatureHubCard() {
+    val groups = FeatureCatalog.areas.groupBy { it.readiness }
+    val order = listOf(FeatureReadiness.AVAILABLE, FeatureReadiness.CONFIGURATION_REQUIRED, FeatureReadiness.CAPABILITY_GATED, FeatureReadiness.PLANNED)
+    val labels = mapOf(
+        FeatureReadiness.AVAILABLE to "Available in the current app",
+        FeatureReadiness.CONFIGURATION_REQUIRED to "Needs configuration or an external service",
+        FeatureReadiness.CAPABILITY_GATED to "Depends on provider rights or device support",
+        FeatureReadiness.PLANNED to "Implementation still required"
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Ashika Feature Hub", style = MaterialTheme.typography.titleLarge)
+                Text("A transparent overview of the product roadmap. A feature is marked available only when the current app already provides it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${FeatureCatalog.count(FeatureReadiness.AVAILABLE)} available • ${FeatureCatalog.areas.size} total feature areas", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        order.forEach { readiness ->
+            val entries = groups[readiness].orEmpty()
+            if (entries.isNotEmpty()) {
+                Text(labels.getValue(readiness), style = MaterialTheme.typography.titleMedium)
+                entries.forEach { feature ->
+                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(feature.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                                Text(readiness.name.replace('_', ' '), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            }
+                            Text(feature.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (feature.prerequisite.isNotBlank()) Text(feature.prerequisite, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun SportsQuickAccessCard(

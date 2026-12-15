@@ -20,6 +20,7 @@ import com.example.data.parser.M3uParser
 import com.example.data.remote.CloudChannelDoc
 import com.example.data.remote.CloudFavoriteDoc
 import com.example.data.remote.CloudPlaylistDoc
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -138,6 +139,8 @@ class AshikaRepository(
                     loadEpgFromUrl(parsed.epgUrls.first())
                 }
                 Result.success(channels.size)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Result.failure(e)
             }
@@ -168,6 +171,8 @@ class AshikaRepository(
                 dao.replaceEpgData(parsed.channels, parsed.programs)
                 prefs.setEpgMetadata("Local XMLTV File", System.currentTimeMillis())
                 Result.success(parsed.programs.size)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Result.failure(e)
             }

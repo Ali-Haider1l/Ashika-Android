@@ -1,5 +1,6 @@
 const { lookup } = require("node:dns/promises");
 const { isIP } = require("node:net");
+const { timingSafeEqual } = require("node:crypto");
 
 const ALLOWED_HEADERS = new Set(["user-agent", "referer", "origin", "cookie", "accept", "accept-language"]);
 const MAX_REDIRECTS = 4;
@@ -13,16 +14,38 @@ function json(res, status, body) {
 }
 function isPublicAddress(address) {
   const a = String(address).toLowerCase().split("%")[0];
-  if (a === "::1" || a === "::" || a.startsWith("fc") || a.startsWith("fd") || a.startsWith("fe80:") || a.startsWith("ff")) return false;
-  if (a.startsWith("::ffff:")) return isPublicAddress(a.slice(7));
-  if (a.includes(":")) return true;
-  const p = a.split(".").map(Number);
-  if (p.length !== 4 || p.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
-  const [x,y] = p;
-  return !(x === 0 || x === 10 || x === 127 || x >= 224 ||
-    (x === 100 && y >= 64 && y <= 127) || (x === 169 && y === 254) ||
-    (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) ||
-    (x === 192 && y === 0) || (x === 198 && (y === 18 || y === 19)));
+  const family = isIP(a);
+  if (family === 4) {
+    const p = a.split(".").map(Number);
+    const [x, y, z] = p;
+    return !(x === 0 || x === 10 || x === 127 || x >= 224 ||
+      (x === 100 && y >= 64 && y <= 127) ||
+      (x === 169 && y === 254) ||
+      (x === 172 && y >= 16 && y <= 31) ||
+      (x === 192 && (y === 0 || y === 2 || y === 168)) ||
+      (x === 192 && y === 88 && z === 99) ||
+      (x === 198 && (y === 18 || y === 19)) ||
+      (x === 198 && y === 51 && z === 100) ||
+      (x === 203 && y === 0 && z === 113));
+  }
+  if (family !== 6) return false;
+  // Reject IPv4-mapped, unspecified, loopback, ULA, link-local, multicast,
+  // documentation, Teredo, 6to4 and other non-global special-purpose ranges.
+  if (a.startsWith("::ffff:") || a === "::" || a === "::1" ||
+      a.startsWith("fc") || a.startsWith("fd") ||
+      a.startsWith("fe8") || a.startsWith("fe9") ||
+      a.startsWith("fea") || a.startsWith("feb") ||
+      a.startsWith("ff") || a.startsWith("2001:db8:") || a.startsWith("2001:2:") ||
+      a.startsWith("2001:0:") || a.startsWith("2001:10:") ||
+      a.startsWith("2001:20:") || a.startsWith("2002:")) return false;
+  const firstHextet = parseInt(a.split(":")[0] || "0", 16);
+  return Number.isInteger(firstHextet) && firstHextet >= 0x2000 && firstHextet <= 0x3fff;
+}
+function secretMatches(expected, supplied) {
+  const expectedBytes = Buffer.from(expected, "utf8");
+  const suppliedBytes = Buffer.from(supplied, "utf8");
+  if (expectedBytes.length < 32 || suppliedBytes.length !== expectedBytes.length) return false;
+  return timingSafeEqual(suppliedBytes, expectedBytes);
 }
 async function validateTarget(raw) {
   let u;
@@ -75,7 +98,7 @@ module.exports = async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "HEAD") return json(res, 405, { error: "Method not allowed" });
   const expected = process.env.RELAY_API_KEY || "";
   const supplied = String(req.query.key || "");
-  if (!expected || supplied.length !== expected.length || supplied !== expected) return json(res, 401, { error: "Relay key missing or invalid" });
+  if (!secretMatches(expected, supplied)) return json(res, 401, { error: "Relay key missing or invalid" });
   if (req.query.health === "1") return json(res, 200, { ok: true, service: "Ashika TV Relay", version: "1.0.0" });
   try {
     let target = await validateTarget(String(req.query.url || ""));
@@ -122,3 +145,5 @@ module.exports = async function handler(req, res) {
     return json(res, 400, { error: error.message || "Relay request failed" });
   }
 };
+
+module.exports.isPublicAddress = isPublicAddress;

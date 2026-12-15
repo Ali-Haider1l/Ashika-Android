@@ -4,12 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class M3uParserTest {
 
     @Test
@@ -68,6 +63,8 @@ class M3uParserTest {
         assertEquals("Valid", channels.single().name)
         assertTrue(M3uParser.isValidStreamUrl("https://example.com/live.m3u8"))
         assertFalse(M3uParser.isValidStreamUrl("file:///storage/video.mp4"))
+        assertFalse(M3uParser.isValidStreamUrl("http://!!!!!!!!!!"))
+        assertFalse(M3uParser.isValidStreamUrl("https://"))
     }
 
     @Test
