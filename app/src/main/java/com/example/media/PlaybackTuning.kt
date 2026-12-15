@@ -1,8 +1,10 @@
 package com.example.media
 
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 
 /** Shared buffering policy for user-supplied live streams and local media. */
+@UnstableApi
 object PlaybackTuning {
     const val MIN_BUFFER_MS = 25_000
     const val MAX_BUFFER_MS = 60_000
