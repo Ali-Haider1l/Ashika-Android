@@ -1,6 +1,7 @@
 package com.example.media
 
 import android.content.Context
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -14,6 +15,7 @@ object AshikaPlaybackEngine {
     @Volatile
     private var playerInstance: ExoPlayer? = null
 
+    @androidx.annotation.OptIn(UnstableApi::class)
     fun getPlayer(context: Context): ExoPlayer {
         return playerInstance ?: synchronized(this) {
             playerInstance ?: ExoPlayer.Builder(context.applicationContext)
