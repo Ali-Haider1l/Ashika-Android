@@ -63,6 +63,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.util.UnstableApi
 import com.example.R
 import com.example.data.local.PreferencesManager
 import com.example.data.model.ChannelEntity
@@ -81,6 +82,7 @@ enum class AshikaTool(val title: String) {
     MEDIA("Media Centre")
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 fun ToolsScreen(
     uiState: AshikaUiState,
