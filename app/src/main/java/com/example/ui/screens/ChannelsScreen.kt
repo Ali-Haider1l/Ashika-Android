@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.AppLanguage
 import com.example.data.model.ChannelEntity
+import com.example.data.model.ChannelCategoryIndex
 import com.example.data.model.ChannelFilterTab
 import com.example.ui.AshikaUiState
 import com.example.ui.components.ToffeeChannelCard
@@ -132,16 +133,9 @@ fun ChannelsScreen(
         uiState.allChannels.isNotEmpty()
 
     val categoryShelves = remember(uiState.allChannels, uiState.categories) {
-        if (uiState.allChannels.isEmpty()) emptyList()
-        else uiState.categories
-            .filter { !it.equals("All", ignoreCase = true) }
-            .mapNotNull { cat ->
-                val exact = uiState.allChannels.filter { it.groupTitle.equals(cat, ignoreCase = true) }
-                val list = exact.ifEmpty {
-                    uiState.allChannels.filter { it.groupTitle.contains(cat, ignoreCase = true) }
-                }
-                if (list.isNotEmpty()) cat to list.take(20) else null
-            }
+        ChannelCategoryIndex.shelves(uiState.allChannels, uiState.categories)
+            .entries
+            .map { it.key to it.value }
     }
 
     LazyVerticalGrid(
