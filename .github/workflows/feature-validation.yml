@@ -1,4 +1,5 @@
 name: Ashika feature validation
+# This workflow is test/lint/syntax only and never invokes APK/AAB/IPK tasks.
 
 on:
   push:
