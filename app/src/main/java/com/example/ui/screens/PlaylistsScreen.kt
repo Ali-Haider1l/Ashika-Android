@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ui.AshikaUiState
 import com.example.data.parser.M3uExporter
+import com.example.data.model.PlaylistDiagnostics
 
 @Composable
 fun PlaylistsScreen(
@@ -62,6 +63,7 @@ fun PlaylistsScreen(
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
     var exportMessage by remember { mutableStateOf<String?>(null) }
+    val diagnostics = remember(uiState.allChannels) { PlaylistDiagnostics.analyze(uiState.allChannels) }
     val isBn = uiState.isBanglaMode
     var playlistUrlInput by remember { mutableStateOf("") }
     var epgUrlInput by remember(uiState.epgUrl) { mutableStateOf(uiState.epgUrl) }
@@ -270,6 +272,47 @@ fun PlaylistsScreen(
                     exportMessage?.let { message ->
                         Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     }
+                }
+            }
+        }
+
+        item {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Playlist Diagnostics", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${diagnostics.totalChannels} channels checked",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Invalid URLs")
+                        Text(diagnostics.invalidUrls.toString(), color = if (diagnostics.invalidUrls > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Unencrypted HTTP streams")
+                        Text(diagnostics.insecureHttpUrls.toString())
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Missing channel logos")
+                        Text(diagnostics.missingLogos.toString())
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Missing or generic categories")
+                        Text(diagnostics.missingCategories.toString())
+                    }
+                    Text(
+                        "Diagnostics are local checks only. A valid URL may still be offline or require provider authentication.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
