@@ -56,4 +56,6 @@ jobs:
           node-version: "22"
 
       - name: Run relay syntax tests (no deployment)
-        run: npm test --prefix relay
+        run: |
+          node --check scripts/transpile-webos.js
+          npm test --prefix relay
