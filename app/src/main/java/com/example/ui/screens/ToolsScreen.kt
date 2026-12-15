@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
@@ -76,7 +77,8 @@ enum class AshikaTool(val title: String) {
     MATCHES("Matches"),
     PROFILES("Profiles"),
     CONNECT("Connect"),
-    FEATURES("Feature Hub")
+    FEATURES("Feature Hub"),
+    MEDIA("Media Centre")
 }
 
 @Composable
@@ -138,6 +140,7 @@ fun ToolsScreen(
                                 AshikaTool.PROFILES -> Icons.Rounded.Groups
                                 AshikaTool.CONNECT -> Icons.Rounded.QrCode2
                                 AshikaTool.FEATURES -> Icons.Rounded.AutoAwesome
+                                AshikaTool.MEDIA -> Icons.Rounded.AudioFile
                             }
                             Icon(icon, null, modifier = Modifier.size(16.dp))
                         },
@@ -194,6 +197,7 @@ fun ToolsScreen(
                 )
 
                 AshikaTool.FEATURES -> FeatureHubCard()
+                AshikaTool.MEDIA -> LocalMediaCenterScreen()
             }
         }
     }
