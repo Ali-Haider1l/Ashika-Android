@@ -28,7 +28,8 @@ class M3uExporterTest {
         assertTrue(output.contains("group-title=\"News\""))
         assertTrue(output.contains("#EXTVLCOPT:http-user-agent=Ashika Player\n"))
         assertTrue(output.contains("#EXTVLCOPT:http-referrer=https://media.example/\n"))
-        assertTrue(output.contains(",Bangla News\nhttps://media.example/live.m3u8"))
+        assertTrue(output.contains(",Bangla News\n"))
+        assertTrue(output.endsWith("https://media.example/live.m3u8\n"))
     }
 
     @Test
