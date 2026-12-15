@@ -17,6 +17,8 @@ concurrency:
 
 jobs:
   build:
+    # Package/release tasks are tag-only; pull requests run the separate test-only workflow.
+    if: startsWith(github.ref, 'refs/tags/android-v')
     runs-on: ubuntu-latest
     env:
       ASHIKA_PRODUCTION_SIGNING: ${{ startsWith(github.ref, 'refs/tags/android-v') && 'true' || 'false' }}
