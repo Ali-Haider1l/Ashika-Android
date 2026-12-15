@@ -10,7 +10,7 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Password-based AES-256-GCM envelope for portable local backups.
+ * Password-based AES-256-GCM envelope for portable local backups. PBKDF2-HMAC-SHA1 keeps the KDF available on minSdk 24.
  * The password is never stored. Each export receives a fresh random salt and IV.
  */
 object EncryptedBackupCodec {
@@ -65,7 +65,7 @@ object EncryptedBackupCodec {
     private fun deriveKey(password: String, salt: ByteArray): SecretKeySpec {
         val spec = PBEKeySpec(password.toCharArray(), salt, ITERATIONS, KEY_BITS)
         return try {
-            val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+            val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).encoded
             SecretKeySpec(key, "AES")
         } finally {
             spec.clearPassword()
