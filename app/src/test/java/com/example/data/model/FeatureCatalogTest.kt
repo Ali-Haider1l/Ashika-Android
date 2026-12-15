@@ -20,13 +20,16 @@ class FeatureCatalogTest {
         assertEquals(FeatureReadiness.AVAILABLE, FeatureCatalog.find("guide")?.readiness)
         assertEquals(FeatureReadiness.CAPABILITY_GATED, FeatureCatalog.find("recording")?.readiness)
         assertEquals(FeatureReadiness.CONFIGURATION_REQUIRED, FeatureCatalog.find("sports")?.readiness)
-        assertEquals(FeatureReadiness.PLANNED, FeatureCatalog.find("media_library")?.readiness)
+        assertEquals(FeatureReadiness.AVAILABLE, FeatureCatalog.find("media_library")?.readiness)
+        assertEquals(FeatureReadiness.AVAILABLE, FeatureCatalog.find("subtitles")?.readiness)
+        assertEquals(FeatureReadiness.AVAILABLE, FeatureCatalog.find("backup")?.readiness)
+        assertNull(FeatureCatalog.find("kids"))
     }
 
     @Test
     fun returnsNullForUnknownFeatureAndCountsReadiness() {
         assertNull(FeatureCatalog.find("not-a-feature"))
         assertNotNull(FeatureCatalog.find("privacy"))
-        assertEquals(11, FeatureCatalog.count(FeatureReadiness.AVAILABLE))
+        assertEquals(12, FeatureCatalog.count(FeatureReadiness.AVAILABLE))
     }
 }
