@@ -12,7 +12,8 @@ import com.example.data.model.AppLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import java.security.MessageDigest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "ashika_prefs")
 
@@ -92,7 +93,7 @@ class PreferencesManager(private val context: Context) {
     }
 
     suspend fun saveAdminPin(rawPin: String) {
-        val hash = sha256(rawPin)
+        val hash = withContext(Dispatchers.Default) { AdminPinHasher.hash(rawPin) }
         context.dataStore.edit { prefs ->
             prefs[Keys.ADMIN_PIN_HASH] = hash
         }
@@ -100,12 +101,16 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun verifyAdminPin(rawPin: String): Boolean {
         val storedHash = context.dataStore.data.first()[Keys.ADMIN_PIN_HASH] ?: return false
-        return storedHash == sha256(rawPin)
-    }
+        if (withContext(Dispatchers.Default) { AdminPinHasher.verify(rawPin, storedHash) }) return true
 
-    private fun sha256(input: String): String {
-        val bytes = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
-        return bytes.joinToString("") { "%02x".format(it) }
+        // Upgrade existing unsalted SHA-256 PINs only after a successful legacy verification.
+        val matchesLegacy = withContext(Dispatchers.Default) {
+            AdminPinHasher.verifyLegacySha256(rawPin, storedHash)
+        }
+        if (!matchesLegacy) return false
+        val upgradedHash = withContext(Dispatchers.Default) { AdminPinHasher.hash(rawPin) }
+        context.dataStore.edit { prefs -> prefs[Keys.ADMIN_PIN_HASH] = upgradedHash }
+        return true
     }
 
     companion object {
