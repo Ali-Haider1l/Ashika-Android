@@ -1,5 +1,6 @@
 package com.example.data.parser
 
+import android.net.Uri
 import com.example.data.model.ChannelEntity
 import org.json.JSONArray
 import org.json.JSONObject
@@ -316,6 +317,14 @@ object M3uParser {
 
     fun isValidStreamUrl(url: String): Boolean {
         val trimmed = url.trim()
-        return httpRegex.containsMatchIn(trimmed) && trimmed.length > 10
+        if (!httpRegex.containsMatchIn(trimmed) || trimmed.length <= 10) return false
+        return runCatching {
+            val parsed = Uri.parse(trimmed)
+            val scheme = parsed.scheme
+            val host = parsed.host
+            (scheme.equals("http", ignoreCase = true) || scheme.equals("https", ignoreCase = true)) &&
+                !host.isNullOrBlank() &&
+                (parsed.port == -1 || parsed.port in 1..65535)
+        }.getOrDefault(false)
     }
 }
