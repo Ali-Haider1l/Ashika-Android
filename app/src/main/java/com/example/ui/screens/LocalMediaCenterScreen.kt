@@ -153,8 +153,12 @@ fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
                     val snapshot = withContext(Dispatchers.IO) {
                         dao.getChannelsSnapshot() to dao.getPlaylistsSnapshot()
                     }
-                    val payload = PlaylistBackupDocument.encode(snapshot.first, snapshot.second)
-                    val encrypted = EncryptedBackupCodec.encrypt(payload, backupPassword)
+                    val encrypted = withContext(Dispatchers.IO) {
+                        EncryptedBackupCodec.encrypt(
+                            PlaylistBackupDocument.encode(snapshot.first, snapshot.second),
+                            backupPassword
+                        )
+                    }
                     withContext(Dispatchers.IO) {
                         context.contentResolver.openOutputStream(uri)?.use { it.write(encrypted) }
                             ?: error("Could not write the selected backup file.")
@@ -177,8 +181,9 @@ fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
                         context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                             ?: error("Could not read the selected backup file.")
                     }
-                    val payload = EncryptedBackupCodec.decrypt(encrypted, backupPassword)
-                    val backup = PlaylistBackupDocument.decode(payload)
+                    val backup = withContext(Dispatchers.IO) {
+                        PlaylistBackupDocument.decode(EncryptedBackupCodec.decrypt(encrypted, backupPassword))
+                    }
                     val dao = AshikaDatabase.getInstance(context).ashikaDao()
                     withContext(Dispatchers.IO) {
                         if (backup.channels.isNotEmpty()) dao.upsertChannels(backup.channels)
