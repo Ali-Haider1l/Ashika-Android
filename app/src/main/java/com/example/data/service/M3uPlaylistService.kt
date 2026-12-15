@@ -135,6 +135,8 @@ class M3uPlaylistService(
                     sourceType = "file"
                 )
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
