@@ -27,6 +27,6 @@ class FeatureCatalogTest {
     fun returnsNullForUnknownFeatureAndCountsReadiness() {
         assertNull(FeatureCatalog.find("not-a-feature"))
         assertNotNull(FeatureCatalog.find("privacy"))
-        assertEquals(5, FeatureCatalog.count(FeatureReadiness.AVAILABLE))
+        assertEquals(9, FeatureCatalog.count(FeatureReadiness.AVAILABLE))
     }
 }
