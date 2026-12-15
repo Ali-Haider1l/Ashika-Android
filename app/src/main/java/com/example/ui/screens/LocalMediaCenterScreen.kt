@@ -1,0 +1,281 @@
+package com.example.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AudioFile
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import coil.compose.AsyncImage
+import com.example.data.model.LocalMediaKind
+import com.example.media.AshikaPlaybackEngine
+import org.json.JSONArray
+import org.json.JSONObject
+
+private data class LocalMediaEntry(
+    val uri: String,
+    val name: String,
+    val mimeType: String,
+    val kind: LocalMediaKind
+)
+
+@Composable
+fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val player = remember(context) { AshikaPlaybackEngine.getPlayer(context) }
+    val entries = remember { mutableStateListOf<LocalMediaEntry>() }
+    var subtitleUri by remember { mutableStateOf<Uri?>(null) }
+    var subtitleName by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("Choose files or folders from your device. Ashika only accesses items you select.") }
+
+    fun persistEntries() {
+        val array = JSONArray()
+        entries.forEach { entry ->
+            array.put(JSONObject().apply {
+                put("uri", entry.uri)
+                put("name", entry.name)
+                put("mime", entry.mimeType)
+            })
+        }
+        context.getSharedPreferences("ashika_local_media", 0)
+            .edit().putString("entries", array.toString()).apply()
+    }
+
+    fun importUris(uris: List<Uri>) {
+        var added = 0
+        uris.forEach { uri ->
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val mime = context.contentResolver.getType(uri).orEmpty()
+            val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                ?: uri.lastPathSegment ?: "Local media"
+            val kind = LocalMediaKind.fromMimeType(mime)
+            if (kind != LocalMediaKind.OTHER && entries.none { it.uri == uri.toString() }) {
+                entries.add(LocalMediaEntry(uri.toString(), name, mime, kind))
+                added++
+            }
+        }
+        persistEntries()
+        message = if (added > 0) "$added file(s) added to your local library." else "No new supported media files were selected."
+    }
+
+    LaunchedEffect(Unit) {
+        val saved = context.getSharedPreferences("ashika_local_media", 0).getString("entries", null)
+        if (!saved.isNullOrBlank()) {
+            runCatching {
+                val array = JSONArray(saved)
+                for (index in 0 until array.length()) {
+                    val item = array.getJSONObject(index)
+                    val uri = item.getString("uri")
+                    val mime = item.optString("mime")
+                    val kind = LocalMediaKind.fromMimeType(mime)
+                    if (kind != LocalMediaKind.OTHER) {
+                        entries.add(LocalMediaEntry(uri, item.optString("name", "Local media"), mime, kind))
+                    }
+                }
+            }.onFailure { message = "Some saved library entries could not be restored. Re-select those files." }
+        }
+    }
+
+    val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) importUris(uris)
+    }
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) importUris(uris)
+    }
+    val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            subtitleUri = uri
+            subtitleName = uri.lastPathSegment ?: "Subtitle file"
+            message = "Subtitle selected: $subtitleName. Play a video and tap Apply subtitle."
+        }
+    }
+
+    fun play(entry: LocalMediaEntry) {
+        val base = MediaItem.Builder()
+            .setUri(Uri.parse(entry.uri))
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(entry.name).build())
+        val subtitle = subtitleUri
+        val item = if (entry.kind == LocalMediaKind.VIDEO && subtitle != null) {
+            val mime = if (subtitleName.endsWith(".vtt", true)) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP
+            val configuration = MediaItem.SubtitleConfiguration.Builder(subtitle)
+                .setMimeType(mime)
+                .setLanguage("und")
+                .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                .build()
+            base.setSubtitleConfigurations(listOf(configuration)).build()
+        } else base.build()
+        player.setMediaItem(item)
+        player.prepare()
+        player.playWhenReady = true
+        message = "Playing " + entry.name
+    }
+
+    Column(
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Local Movies, Music & Gallery", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Browse personal media selected through Android's file picker. Files remain on your device; Ashika does not upload them.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { mediaPicker.launch(arrayOf("video/*", "audio/*")) }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.FolderOpen, null)
+                Spacer(Modifier.width(6.dp))
+                Text("Add Movies / Music")
+            }
+            FilledTonalButton(onClick = { galleryPicker.launch(arrayOf("image/*")) }, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Rounded.Image, null)
+                Spacer(Modifier.width(6.dp))
+                Text("Add Photos")
+            }
+        }
+        OutlinedButton(
+            onClick = { subtitlePicker.launch(arrayOf("text/vtt", "application/x-subrip", "text/plain")) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.Rounded.Subtitles, null)
+            Spacer(Modifier.width(8.dp))
+            Text(if (subtitleName.isBlank()) "Choose subtitle file (.srt / .vtt)" else "Subtitle: $subtitleName")
+        }
+        Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Ashika Player", style = MaterialTheme.typography.titleMedium)
+                AndroidView(
+                    factory = { viewContext ->
+                        PlayerView(viewContext).apply {
+                            player = player
+                            useController = true
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        }
+                    },
+                    update = { it.player = player },
+                    modifier = Modifier.fillMaxWidth().height(210.dp)
+                )
+                Text("Select a video or audio track below to play it in Ashika.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        val movies = entries.filter { it.kind == LocalMediaKind.VIDEO }
+        val music = entries.filter { it.kind == LocalMediaKind.AUDIO }
+        val photos = entries.filter { it.kind == LocalMediaKind.IMAGE }
+        MediaSection("Movies & Series", movies, Icons.Rounded.VideoLibrary, ::play) {
+            Text("No videos added yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        MediaSection("Radio & Music", music, Icons.Rounded.AudioFile, ::play) {
+            Text("No audio files added yet. Internet radio streams can be played from your authorized M3U playlist.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text("Photo Gallery (" + photos.size + ")", style = MaterialTheme.typography.titleMedium)
+        if (photos.isEmpty()) {
+            Text("No photos added yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            photos.forEach { photo ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { message = photo.name }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AsyncImage(model = Uri.parse(photo.uri), contentDescription = photo.name, modifier = Modifier.size(68.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(photo.name, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        if (entries.isNotEmpty()) {
+            OutlinedButton(onClick = {
+                entries.clear()
+                persistEntries()
+                message = "Local library list cleared. Original files were not deleted."
+            }, modifier = Modifier.fillMaxWidth()) {
+                Text("Clear library list")
+            }
+        }
+    }
+}
+
+@Composable
+private fun MediaSection(
+    title: String,
+    entries: List<LocalMediaEntry>,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onPlay: (LocalMediaEntry) -> Unit,
+    emptyContent: @Composable () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(8.dp))
+            Text(title + " (" + entries.size + ")", style = MaterialTheme.typography.titleMedium)
+        }
+        if (entries.isEmpty()) emptyContent()
+        entries.forEach { entry ->
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.fillMaxWidth().clickable { onPlay(entry) }
+            ) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(icon, null)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(entry.name, style = MaterialTheme.typography.bodyMedium)
+                        Text(entry.mimeType, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("Play", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+}
