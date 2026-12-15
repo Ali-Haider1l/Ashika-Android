@@ -27,7 +27,7 @@ object M3uExporter {
                     appendLine("#EXTVLCOPT:http-" + option + "=" + safeValue)
                 }
             }
-            appendLine(channel.url)
+            appendLine(lineValue(channel.url))
         }
     }.trimEnd() + "\n"
 
