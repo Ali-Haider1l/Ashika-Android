@@ -39,6 +39,7 @@ object FeatureCatalog {
         FeatureArea("accessibility", "Accessibility & Languages", "Bengali-first UX, English support, screen-reader labels and large-text layouts.", FeatureReadiness.PLANNED),
         FeatureArea("privacy", "Privacy & Security Centre", "Review permissions, local data, credential protection and diagnostics exports.", FeatureReadiness.PLANNED),
         FeatureArea("health", "App Health & Recovery", "Diagnostics, cache controls, recovery guidance and regression checks.", FeatureReadiness.AVAILABLE),
+        FeatureArea("playlist_tools", "Playlist Export & Diagnostics", "Export your loaded M3U playlist and inspect invalid URLs, insecure HTTP links and missing metadata.", FeatureReadiness.AVAILABLE),
         FeatureArea("integrations", "Platform Integrations", "Android Auto, Wear OS, Assistant and TV integrations where officially supported.", FeatureReadiness.CAPABILITY_GATED, "Each integration needs a supported Android form factor and platform API.")
     )
 
