@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -91,6 +92,7 @@ private data class LocalMediaEntry(
     val kind: LocalMediaKind
 )
 
+@OptIn(UnstableApi::class)
 @Composable
 fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
