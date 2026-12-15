@@ -82,7 +82,7 @@ enum class AshikaTool(val title: String) {
     MEDIA("Media Centre")
 }
 
-@OptIn(UnstableApi::class)
+@UnstableApi
 @Composable
 fun ToolsScreen(
     uiState: AshikaUiState,
