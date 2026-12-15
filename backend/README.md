@@ -13,7 +13,7 @@ This repository now includes serverless API endpoints under `relay/api` and a Su
    - `APP_CORS_ORIGIN` (the exact app/admin web origin when applicable)
    - `FOOTBALL_API_BASE_URL`, `FOOTBALL_API_KEY`, optional `FOOTBALL_API_HOST`
    - `CRICKET_API_BASE_URL`, `CRICKET_API_KEY`, optional `CRICKET_API_HOST`
-   - Existing relay variables: `RELAY_API_KEY`, `RELAY_ALLOWED_HOSTS`
+   - `RELAY_API_KEY` (at least 32 random characters) and `RELAY_ALLOWED_HOSTS` (comma-separated exact hostnames)
 4. Deploy and test `/api/catalog`, `/api/admin`, and `/api/sports`.
 
 ## API
