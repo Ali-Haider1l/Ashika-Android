@@ -61,9 +61,27 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.data.model.LocalMediaKind
 import com.example.media.PlaybackTuning
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import androidx.media3.exoplayer.ExoPlayer
 import org.json.JSONArray
 import org.json.JSONObject
+
+private const val MAX_BACKUP_BYTES = 64 * 1024 * 1024
+
+private fun readBoundedBackup(input: InputStream): ByteArray {
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    var total = 0
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        total += count
+        require(total <= MAX_BACKUP_BYTES) { "Backup file exceeds the 64 MB safety limit." }
+        output.write(buffer, 0, count)
+    }
+    return output.toByteArray()
+}
 
 private data class LocalMediaEntry(
     val uri: String,
@@ -192,7 +210,7 @@ fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
                 runCatching {
                     require(backupPassword.length >= 8) { "Enter the backup password (at least 8 characters)." }
                     val encrypted = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        context.contentResolver.openInputStream(uri)?.use { readBoundedBackup(it) }
                             ?: error("Could not read the selected backup file.")
                     }
                     val backup = withContext(Dispatchers.IO) {
