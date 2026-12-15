@@ -31,6 +31,7 @@ object AshikaPlaybackEngine {
  * Publishes Ashika's live stream player as an Android MediaSession.
  * This enables system media controls and allows playback to outlive UI recreation.
  */
+@UnstableApi
 class AshikaPlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
 
