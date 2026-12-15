@@ -17,21 +17,24 @@ class M3uExporterTest {
             headersJson = """{"User-Agent":"Ashika Player","Referer":"https://media.example/"}"""
         )
         val output = M3uExporter.export(listOf(channel))
-        assertTrue(output.startsWith("#EXTM3U\\n"))
-        assertTrue(output.contains("tvg-id=\\"news.bd\\""))
-        assertTrue(output.contains("tvg-logo=\\"https://media.example/logo.png\\""))
-        assertTrue(output.contains("group-title=\\"News\\""))
-        assertTrue(output.contains("#EXTVLCOPT:http-user-agent=Ashika Player\\n"))
-        assertTrue(output.contains("#EXTVLCOPT:http-referrer=https://media.example/\\n"))
-        assertTrue(output.contains(",Bangla News\\nhttps://media.example/live.m3u8"))
+        assertTrue(output.startsWith("#EXTM3U\n"))
+        assertTrue(output.contains("tvg-id=\"news.bd\""))
+        assertTrue(output.contains("tvg-logo=\"https://media.example/logo.png\""))
+        assertTrue(output.contains("group-title=\"News\""))
+        assertTrue(output.contains("#EXTVLCOPT:http-user-agent=Ashika Player\n"))
+        assertTrue(output.contains("#EXTVLCOPT:http-referrer=https://media.example/\n"))
+        assertTrue(output.contains(",Bangla News\nhttps://media.example/live.m3u8"))
     }
 
     @Test
     fun exportsEmptyPlaylistAndSanitizesMetadataLineBreaks() {
-        assertEquals("#EXTM3U\\n", M3uExporter.export(emptyList()))
-        val channel = ChannelEntity(url = "https://media.example/live.m3u8", name = "News\\n#EXTINF:-1,Injected")
+        assertEquals("#EXTM3U\n", M3uExporter.export(emptyList()))
+        val channel = ChannelEntity(
+            url = "https://media.example/live.m3u8",
+            name = "News\n#EXTINF:-1,Injected"
+        )
         val output = M3uExporter.export(listOf(channel))
-        assertTrue(output.contains(",News #EXTINF:-1,Injected\\n"))
+        assertTrue(output.contains(",News #EXTINF:-1,Injected\n"))
         assertEquals(1, output.lines().count { it.startsWith("#EXTINF:") })
     }
 }
