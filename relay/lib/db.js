@@ -27,7 +27,7 @@ function json(res, status, value) {
 }
 function admin(req) {
   const expected = process.env.ASHIKA_ADMIN_API_KEY || "";
-  const supplied = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const supplied = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   const expectedBytes = Buffer.from(expected, "utf8");
   const suppliedBytes = Buffer.from(supplied, "utf8");
   return expectedBytes.length >= 32 && suppliedBytes.length === expectedBytes.length && timingSafeEqual(suppliedBytes, expectedBytes);
