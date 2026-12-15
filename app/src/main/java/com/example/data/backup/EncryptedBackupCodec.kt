@@ -63,12 +63,18 @@ object EncryptedBackupCodec {
     }
 
     private fun deriveKey(password: String, salt: ByteArray): SecretKeySpec {
-        val spec = PBEKeySpec(password.toCharArray(), salt, ITERATIONS, KEY_BITS)
+        val passwordChars = password.toCharArray()
+        val spec = PBEKeySpec(passwordChars, salt, ITERATIONS, KEY_BITS)
         return try {
-            val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).encoded
-            SecretKeySpec(key, "AES")
+            val keyBytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).encoded
+            try {
+                SecretKeySpec(keyBytes, "AES")
+            } finally {
+                keyBytes.fill(0)
+            }
         } finally {
             spec.clearPassword()
+            passwordChars.fill('\\u0000')
         }
     }
 }
