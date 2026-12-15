@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -94,18 +95,19 @@ private data class LocalMediaEntry(
 fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val localView = LocalView.current
+    val currentLocalView by rememberUpdatedState(localView)
     val player = remember(context) { ExoPlayer.Builder(context).setLoadControl(PlaybackTuning.createLoadControl()).build() }
-    DisposableEffect(player, localView) {
+    DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                localView.keepScreenOn = isPlaying
+                currentLocalView.keepScreenOn = isPlaying
             }
         }
         player.addListener(listener)
-        localView.keepScreenOn = player.isPlaying
+        currentLocalView.keepScreenOn = player.isPlaying
         onDispose {
             player.removeListener(listener)
-            localView.keepScreenOn = false
+            currentLocalView.keepScreenOn = false
             player.release()
         }
     }
