@@ -1119,8 +1119,8 @@ class AshikaViewModel(
 
     fun submitAdminPin(pin: String) {
         val clean = pin.trim()
-        if (clean.length < 4) {
-            emitMessage("PIN must be at least 4 digits.")
+        if (clean.length < 4 || clean.any { !it.isDigit() }) {
+            emitMessage("PIN must contain at least 4 digits.")
             return
         }
         viewModelScope.launch {
