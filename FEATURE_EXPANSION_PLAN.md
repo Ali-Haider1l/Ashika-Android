@@ -132,6 +132,21 @@ Accessibility, performance, battery/memory profiling, security review, device ma
 
 These modules have source and unit tests; the test-only CI workflow is running. Device-level playback and restore verification remains required.
 
+
+### Known limitations and release blockers
+
+- The local library is user-selected SAF media, not a full automatic scanner or season/episode manager. Resume tracking and metadata management are not implemented.
+- Subtitle support attaches one selected SRT/WebVTT file to the next local video; it is not a subtitle editor, online search, or delay/offset tool.
+- The photo gallery shows user-selected image previews; it is not a full photo/video editor.
+- Local audio playback is screen-scoped and does not continue in a foreground music service after leaving Media Centre.
+- Encrypted backup currently contains channel records and playlist records/URLs/request headers only. It does not include EPG data, profiles, profile-specific favourites/history, app settings, or local-media URI selections.
+- Playlist request headers are still stored in the app-private Room database as JSON. Export files are encrypted, and Android system backup is disabled, but database-level Keystore encryption is not implemented.
+- Room currently uses destructive fallback when a schema migration is missing. Do not change the database schema/version until explicit Room migrations are added; otherwise an upgrade can erase local database data.
+- Buffer tuning is a configuration change, not a verified fix for every provider/network. Device playback, subtitle, backup/restore, lifecycle, and memory testing are still required on physical Android devices.
+- The relay validates allowlisted hosts and public address ranges, but DNS is resolved again by the HTTP client; pinning the validated DNS address is still a security hardening task.
+
+The Android package workflow now runs package/release jobs only for explicit `android-v*` tags. The webOS IPK workflow is manual-dispatch only. Pull-request validation runs tests/lint/syntax checks and does not package APK/AAB/IPK files.
+
 ## Acceptance criteria for every feature
 
 1. Has a real user flow, not a decorative/inert button.
