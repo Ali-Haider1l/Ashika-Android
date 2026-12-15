@@ -28,7 +28,6 @@ object FeatureCatalog {
         FeatureArea("recording", "Recording & Catch-up", "Optional recording or provider catch-up playback.", FeatureReadiness.CAPABILITY_GATED, "Requires provider support, content rights, storage and device capability."),
         FeatureArea("assistant", "Ashika AI Assistant", "Natural-language channel search, playback help and optional AI integration.", FeatureReadiness.CONFIGURATION_REQUIRED, "Requires your Ashika AI endpoint and secure user-managed configuration."),
         FeatureArea("voice", "Voice Search & Spoken Replies", "Bengali and English speech input and spoken navigation.", FeatureReadiness.PLANNED, "Requires voice UI, runtime permission handling and device speech services."),
-        FeatureArea("kids", "Kids & Parental Controls", "Child-friendly profile, PIN-protected restrictions and optional usage limits.", FeatureReadiness.PLANNED),
         FeatureArea("backup", "Encrypted Backup", "Password-encrypted export and restore of saved channels, playlist URLs and request headers.", FeatureReadiness.AVAILABLE),
         FeatureArea("dashboard", "Smart Home Dashboard", "Customizable home cards for recently watched items, weather and sports.", FeatureReadiness.PLANNED, "Weather and live scores require configured data sources."),
         FeatureArea("widgets", "Widgets & Shortcuts", "Android home-screen widgets, shortcuts and playback notifications.", FeatureReadiness.PLANNED),
