@@ -77,6 +77,7 @@ fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
     val entries = remember { mutableStateListOf<LocalMediaEntry>() }
     var subtitleUri by remember { mutableStateOf<Uri?>(null) }
     var subtitleName by remember { mutableStateOf("") }
+    var subtitleMimeType by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("Choose files or folders from your device. Ashika only accesses items you select.") }
     var backupPassword by remember { mutableStateOf("") }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -194,6 +195,7 @@ fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
             }
             subtitleUri = uri
             subtitleName = uri.lastPathSegment ?: "Subtitle file"
+            subtitleMimeType = context.contentResolver.getType(uri).orEmpty()
             message = "Subtitle selected: $subtitleName. It will be attached to the next video you play."
         }
     }
@@ -204,7 +206,7 @@ fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
             .setMediaMetadata(MediaMetadata.Builder().setTitle(entry.name).build())
         val subtitle = subtitleUri
         val item = if (entry.kind == LocalMediaKind.VIDEO && subtitle != null) {
-            val mime = if (subtitleName.endsWith(".vtt", true)) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP
+            val mime = if (subtitleMimeType.equals("text/vtt", true) || subtitleName.endsWith(".vtt", true)) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP
             val configuration = MediaItem.SubtitleConfiguration.Builder(subtitle)
                 .setMimeType(mime)
                 .setLanguage("und")
