@@ -68,6 +68,8 @@ class M3uParserTest {
         assertEquals("Valid", channels.single().name)
         assertTrue(M3uParser.isValidStreamUrl("https://example.com/live.m3u8"))
         assertFalse(M3uParser.isValidStreamUrl("file:///storage/video.mp4"))
+        assertFalse(M3uParser.isValidStreamUrl("http://!!!!!!!!!!"))
+        assertFalse(M3uParser.isValidStreamUrl("https://"))
     }
 
     @Test
