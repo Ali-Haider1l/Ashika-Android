@@ -63,7 +63,6 @@ Status: approved product scope; implementation is staged. This document is not a
 
 ### G. Household and profiles
 - Multiple local profiles, per-profile favourites and history.
-- PIN-protected adult/admin areas, Kids Mode, category restrictions and optional usage limits.
 - Profile-specific home layouts and accessible simplified mode.
 - No hidden surveillance or remote monitoring.
 
@@ -111,7 +110,7 @@ Audit current code and dependencies; map existing feature coverage; define modul
 Finish channel discovery, player stability, EPG, reminders, search, playlist management, favourites, profile separation and diagnostics.
 
 ### Phase 2 — Media and household
-Add local media library, watchlists/resume, Kids Mode, parental controls, local radio, gallery and utility tools.
+Add local media library, watchlists/resume, local radio, gallery and utility tools. Parental controls and Kids Mode are explicitly excluded at the owner's request.
 
 ### Phase 3 — Sports and assistant
 Add configurable sports data providers, voice search, Bengali/English assistant UX and optional Ashika AI integration.
@@ -121,6 +120,17 @@ Add authenticated local remote/pairing, optional encrypted backup, widgets, noti
 
 ### Phase 5 — Premium polish and release readiness
 Accessibility, performance, battery/memory profiling, security review, device matrix testing and documentation. Release builds remain blocked until explicit owner approval.
+
+## Implemented on `feat/complete-feature-expansion`
+
+- M3U playlist export and local diagnostics for malformed URLs, insecure HTTP and missing metadata.
+- Local media centre for user-selected videos, audio and photos, with a separate Media3 player.
+- Local SRT/WebVTT subtitle attachment for selected video playback.
+- Password-derived AES-256-GCM encrypted backup/restore for channel records, playlist URLs and request headers; restore merges records.
+- Bounded Media3 buffer tuning and reduced back-buffer retention.
+- Parental controls and Kids Mode are excluded.
+
+These modules have source and unit tests; the test-only CI workflow is running. Device-level playback and restore verification remains required.
 
 ## Acceptance criteria for every feature
 
