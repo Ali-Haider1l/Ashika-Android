@@ -6,6 +6,7 @@ import com.example.data.parser.M3uParser
 import com.example.data.parser.ParsedEpgData
 import com.example.data.parser.ParsedM3uResult
 import com.example.data.service.M3uPlaylistService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -47,6 +48,8 @@ class PlaylistFetcher {
                 }
                 Result.success(parsed)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -90,6 +93,8 @@ class PlaylistFetcher {
                     }
                     Result.success(list)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Result.failure(e)
             }
