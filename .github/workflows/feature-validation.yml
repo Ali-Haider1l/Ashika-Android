@@ -2,6 +2,8 @@ name: Ashika feature validation
 # This workflow is test/lint/syntax only and never invokes APK/AAB/IPK tasks.
 
 on:
+  push:
+    branches: [ "feat/complete-feature-expansion" ]
   pull_request:
     branches: [ "main" ]
 
