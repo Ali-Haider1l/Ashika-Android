@@ -1,0 +1,62 @@
+name: Ashika feature validation
+# This workflow is test/lint/syntax only and never invokes APK/AAB/IPK tasks.
+
+on:
+  push:
+    branches: [ "feat/complete-feature-expansion" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ashika-feature-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git for SHA-256 repository
+        run: git config --global init.defaultObjectFormat sha256
+
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK platform 36
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.9.4"
+
+      - name: Run Android unit tests (no APK/AAB tasks)
+        run: gradle --no-daemon testDebugUnitTest
+
+      - name: Run Android lint (no APK/AAB tasks)
+        run: gradle --no-daemon lintDebug
+
+      - name: Set up Node.js for relay tests
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Run relay syntax tests (no deployment)
+        run: |
+          node --check scripts/transpile-webos.js
+          npm test --prefix relay
