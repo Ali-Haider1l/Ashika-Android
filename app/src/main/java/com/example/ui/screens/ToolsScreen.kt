@@ -65,6 +65,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.PreferencesManager
 import com.example.data.model.ChannelEntity
+import com.example.data.model.FeatureCatalog
+import com.example.data.model.FeatureReadiness
 import com.example.ui.AshikaUiState
 
 enum class AshikaTool(val title: String) {
@@ -73,7 +75,8 @@ enum class AshikaTool(val title: String) {
     STATS("Stats"),
     MATCHES("Matches"),
     PROFILES("Profiles"),
-    CONNECT("Connect")
+    CONNECT("Connect"),
+    FEATURES("Feature Hub")
 }
 
 @Composable
@@ -134,6 +137,7 @@ fun ToolsScreen(
                                 AshikaTool.MATCHES -> Icons.Rounded.SportsSoccer
                                 AshikaTool.PROFILES -> Icons.Rounded.Groups
                                 AshikaTool.CONNECT -> Icons.Rounded.QrCode2
+                                AshikaTool.FEATURES -> Icons.Rounded.AutoAwesome
                             }
                             Icon(icon, null, modifier = Modifier.size(16.dp))
                         },
