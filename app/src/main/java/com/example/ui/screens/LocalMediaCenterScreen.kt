@@ -33,6 +33,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +60,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.data.model.LocalMediaKind
-import com.example.media.AshikaPlaybackEngine
+import com.example.media.PlaybackTuning
+import androidx.media3.exoplayer.ExoPlayer
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -73,7 +75,8 @@ private data class LocalMediaEntry(
 @Composable
 fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val player = remember(context) { AshikaPlaybackEngine.getPlayer(context) }
+    val player = remember(context) { ExoPlayer.Builder(context).setLoadControl(PlaybackTuning.createLoadControl()).build() }
+    DisposableEffect(player) { onDispose { player.release() } }
     val entries = remember { mutableStateListOf<LocalMediaEntry>() }
     var subtitleUri by remember { mutableStateOf<Uri?>(null) }
     var subtitleName by remember { mutableStateOf("") }
