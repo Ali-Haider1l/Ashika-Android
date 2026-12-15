@@ -92,7 +92,7 @@ private data class LocalMediaEntry(
     val kind: LocalMediaKind
 )
 
-@OptIn(UnstableApi::class)
+@UnstableApi
 @Composable
 fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
