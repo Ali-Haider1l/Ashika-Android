@@ -77,7 +77,7 @@ fun LocalMediaCenterScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val localView = LocalView.current
     val player = remember(context) { ExoPlayer.Builder(context).setLoadControl(PlaybackTuning.createLoadControl()).build() }
-    DisposableEffect(player) {
+    DisposableEffect(player, localView) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 localView.keepScreenOn = isPlaying
