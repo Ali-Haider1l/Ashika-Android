@@ -40,11 +40,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ui.AshikaUiState
+import com.example.data.parser.M3uExporter
 
 @Composable
 fun PlaylistsScreen(
@@ -58,6 +60,8 @@ fun PlaylistsScreen(
     modifier: Modifier = Modifier
 ) {
     val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
+    var exportMessage by remember { mutableStateOf<String?>(null) }
     val isBn = uiState.isBanglaMode
     var playlistUrlInput by remember { mutableStateOf("") }
     var epgUrlInput by remember(uiState.epgUrl) { mutableStateOf(uiState.epgUrl) }
@@ -78,6 +82,22 @@ fun PlaylistsScreen(
     ) { uri ->
         if (uri != null) {
             onImportLocalEpg(uri)
+        }
+    }
+
+    val exportPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("audio/x-mpegurl")
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val output = context.contentResolver.openOutputStream(uri)
+                    ?: error("Could not open the selected destination.")
+                output.bufferedWriter(Charsets.UTF_8).use { it.write(M3uExporter.export(uiState.allChannels)) }
+            }.onSuccess {
+                exportMessage = "Exported ${uiState.allChannels.size} channels successfully."
+            }.onFailure { error ->
+                exportMessage = "Export failed: ${error.localizedMessage ?: "unknown error"}"
+            }
         }
     }
 
@@ -223,6 +243,50 @@ fun PlaylistsScreen(
         }
 
         item {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Playlist Backup & Export", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Save the channels currently loaded in Ashika as a portable M3U file. This exports your playlist metadata and stream URLs; it does not copy or download media.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = { exportPicker.launch("ashika-playlist.m3u") },
+                        enabled = uiState.allChannels.isNotEmpty() && !uiState.isBusy,
+                        modifier = Modifier.fillMaxWidth().testTag("export_m3u_button")
+                    ) {
+                        Icon(Icons.Rounded.FileOpen, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Export ${uiState.allChannels.size} Channels")
+                    }
+                    exportMessage?.let { message ->
+                        Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+
+        item {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Rounded.CalendarMonth,        item {
             Surface(
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainer,
