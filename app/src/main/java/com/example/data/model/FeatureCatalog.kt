@@ -34,7 +34,7 @@ object FeatureCatalog {
         FeatureArea("casting", "Casting & Connected Devices", "Send supported media to compatible external playback devices.", FeatureReadiness.CAPABILITY_GATED, "Requires compatible receiver, protocols and provider permission."),
         FeatureArea("radio", "Radio & Music", "Play local audio files in Ashika; internet radio is available through compatible user-provided playlists.", FeatureReadiness.AVAILABLE),
         FeatureArea("gallery", "Photo & Video Gallery", "Browse selected local photos and videos without broad storage access.", FeatureReadiness.AVAILABLE),
-        FeatureArea("subtitles", "Subtitle Studio", "Attach selected local SRT or WebVTT subtitle files to local video playback.", FeatureReadiness.AVAILABLE),
+        FeatureArea("subtitles", "Local Subtitle Support", "Attach a selected local SRT or WebVTT subtitle file to the next local video played.", FeatureReadiness.AVAILABLE),
         FeatureArea("accessibility", "Accessibility & Languages", "Bengali-first UX, English support, screen-reader labels and large-text layouts.", FeatureReadiness.PLANNED),
         FeatureArea("privacy", "Privacy & Security Centre", "Review permissions, local data, credential protection and diagnostics exports.", FeatureReadiness.PLANNED),
         FeatureArea("health", "App Health & Recovery", "Diagnostics, cache controls, recovery guidance and regression checks.", FeatureReadiness.AVAILABLE),
