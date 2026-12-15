@@ -35,7 +35,7 @@ function isPublicAddress(address) {
       a.startsWith("fc") || a.startsWith("fd") ||
       a.startsWith("fe8") || a.startsWith("fe9") ||
       a.startsWith("fea") || a.startsWith("feb") ||
-      a.startsWith("ff") || a.startsWith("2001:db8:") ||
+      a.startsWith("ff") || a.startsWith("2001:db8:") || a.startsWith("2001:2:") ||
       a.startsWith("2001:0:") || a.startsWith("2001:10:") ||
       a.startsWith("2001:20:") || a.startsWith("2002:")) return false;
   const firstHextet = parseInt(a.split(":")[0] || "0", 16);
