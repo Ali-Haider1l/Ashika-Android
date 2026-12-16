@@ -1,7 +1,7 @@
 # Ashika TV — Android TV + LG webOS
 
-**Android app version: 3.4.0**  
-**LG webOS IPK version: 9.6.0**
+**Android app version: 3.5.1**  
+**LG webOS IPK version: 9.7.0**
 
 The native Android app and LG webOS app are maintained together but built separately: Android APKs do not run on LG webOS.
 
@@ -27,15 +27,4 @@ The webos folder contains the LG webOS app. It includes live channel browsing, p
 
 See [STORE_RESEARCH_AND_SUBMISSION.md](STORE_RESEARCH_AND_SUBMISSION.md) for the product benchmark, current platform quality requirements, required listing materials and LG Seller Lounge / Google Play submission steps.
 
-A downloadable GitHub build is not the same as a store-approved app. Google Play requires a properly signed Android App Bundle and platform declarations. LG Apps requires Seller Lounge registration, submission documents and LG QA approval. The account owner must complete those steps using their own seller accounts and signing keys.
-
-## Project boundaries
-
-- Ashika-tv is the primary Ashika TV source.
-- Ashika-webos and Ashika-Live-TV-Android are earlier references; the current Android Compose implementation is preferred over the old Android WebView wrapper.
-- Ashika-play-webos is a separately branded app and is not folded into Ashika TV.
-- Taka Chain, Facebook TV and the Web3 game remain independent projects.
-
-## Content, rights and privacy
-
-Ashika TV is a media player and playlist organizer, not a broadcaster or channel provider. Add only playlists and streams you are authorized to access. Availability, DRM, codecs, region rules and provider terms remain controlled by each broadcaster/provider. The app does not bypass DRM or paid access controls. Do not claim catch-up, recording, multiview or premium OTT entitlements unless those functions and rights are genuinely implemented.
+A downloadable GitHub build is not the same as a store-approved app. Google Play requires a properly signed Android App Bundle and platform declarations. LG Apps requires Seller Lounge registration, submission documents and LG QA approval. The account owner must complete those steps using the materials in this repository.
